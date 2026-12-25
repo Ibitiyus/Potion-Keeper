@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import { AlchemyPanels } from '../../ui/alchemy/panels.ts';
+import { starterSupplies } from '../alchemy/brewing.ts';
 import { ShopSession } from '../systems/session.ts';
 import { WEATHER, weatherNames } from '../systems/clock.ts';
 import type { Weather } from '../systems/clock.ts';
@@ -24,6 +26,7 @@ export class ShopScene extends Phaser.Scene {
   private facing: Facing = 'south';
   private active = false;
   private readonly session = new ShopSession(message => this.ui.storageWarning(message));
+  private readonly alchemyPanels = new AlchemyPanels(this.session, () => this.keeper);
   private readonly boxes = [...shop.walls, ...shop.objects.map(footprint)];
   private candidates: ShopObject[] = [];
   private illumination!: Lighting;
@@ -80,6 +83,13 @@ export class ShopScene extends Phaser.Scene {
           },
           spawn: () => this.keeper.body?.reset(shop.spawn.x, shop.spawn.y),
           save: () => { void this.session.save(this.keeper); },
+          supplies: () => {
+            const previous = this.session.alchemy;
+            const chest = starterSupplies(previous.chest);
+            if (!chest) this.ui.storageWarning('В сундуке недостаточно места.');
+            else void this.session.commitAlchemy(previous, { ...previous, chest }, this.keeper)
+              .then(saved => { if (saved) this.ui.storageWarning('Запасы ингредиентов пополнены в сундуке.'); });
+          },
           reset: () => {
             if (window.confirm('Удалить локальное сохранение лавки?')) {
               void this.session.reset().then(done => { if (done) window.location.reload(); });
@@ -105,6 +115,7 @@ export class ShopScene extends Phaser.Scene {
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) audio.update(0, false, 'clear', false, 0);
     });
+    this.ui.bindInventory(() => this.alchemyPanels.open('bag'));
     this.ui.ready();
   }
 
@@ -174,6 +185,15 @@ export class ShopScene extends Phaser.Scene {
     this.session.objects[target.id] = (this.session.objects[target.id] ?? 0) + 1;
     this.session.audio.effect();
     switch (target.action) {
+      case 'alchemy':
+        this.ui.openAlchemy(() => this.alchemyPanels.open('cauldron'));
+        break;
+      case 'book':
+        this.ui.openAlchemy(() => this.alchemyPanels.open('grimoire'));
+        break;
+      case 'chest':
+        this.ui.openAlchemy(() => this.alchemyPanels.open('chest'));
+        break;
       case 'cat':
         this.cat.greet();
         this.ui.showNotice(target);

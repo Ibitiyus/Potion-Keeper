@@ -11,6 +11,7 @@ function element<T extends HTMLElement>(id: string): T {
 }
 
 export class GameInterface {
+  private readonly alchemyDialog = element<HTMLDialogElement>('alchemy-dialog');
   private readonly dialog = element<HTMLDialogElement>('shop-dialog');
   private readonly confirm = element<HTMLButtonElement>('dialog-confirm');
   private readonly clock = element('clock');
@@ -44,6 +45,7 @@ export class GameInterface {
     });
     this.panel.dialog.addEventListener('close', this.resetInput);
     this.dialog.addEventListener('close', this.resetInput);
+    this.alchemyDialog.addEventListener('close', this.resetInput);
     this.dialog.addEventListener('cancel', this.resetInput);
     this.start.addEventListener('click', () => this.setPlaying(true));
     element('back').addEventListener('click', () => this.setPlaying(false));
@@ -75,7 +77,7 @@ export class GameInterface {
   }
 
   get active(): boolean {
-    return this.playing && !this.orientation.matches && !document.hidden && document.hasFocus() && !this.dialog.open && !this.panel.dialog.open;
+    return this.playing && !this.orientation.matches && !document.hidden && document.hasFocus() && !this.dialog.open && !this.panel.dialog.open && !this.alchemyDialog.open;
   }
 
   get worldZoom(): number {
@@ -90,6 +92,17 @@ export class GameInterface {
     const keyboard = this.keyboard.movement;
     const touch = this.joystick.movement;
     return limitVector(keyboard.x + touch.x, keyboard.y + touch.y);
+  }
+
+  bindInventory(open: () => void): void {
+    element('inventory').addEventListener('click', () => {
+      if (this.active) this.openAlchemy(open);
+    });
+  }
+
+  openAlchemy(open: () => void): void {
+    this.resetInput();
+    open();
   }
 
   ready(): void {
@@ -173,6 +186,7 @@ export class GameInterface {
     if (this.orientation.matches) {
       this.dialog.close();
       this.panel.dialog.close();
+      this.alchemyDialog.close();
     }
     this.rotate.hidden = !this.orientation.matches;
     this.game.inert = this.orientation.matches;

@@ -1,29 +1,11 @@
-import type { Point } from '../model.ts';
+import { migrateSave } from './save-schema.ts';
+import type { Save } from './save-schema.ts';
 
-export interface Save {
-  version: 1;
-  day: number;
-  minute: number;
-  position: Point;
-  gold: number;
-  volume: number;
-  objects: Record<string, number>;
-}
-
-export function validSave(value: unknown): value is Save {
-  if (!value || typeof value !== 'object') return false;
-  const s = value as Partial<Save>;
-  return s.version === 1 && Number.isSafeInteger(s.day) && s.day! >= 1
-    && Number.isFinite(s.minute) && s.minute! >= 0 && s.minute! < 1440
-    && Number.isFinite(s.position?.x) && Number.isFinite(s.position?.y)
-    && Number.isSafeInteger(s.gold) && s.gold! >= 0
-    && Number.isFinite(s.volume) && s.volume! >= 0 && s.volume! <= 1
-    && Boolean(s.objects && typeof s.objects === 'object' && !Array.isArray(s.objects)
-      && Object.values(s.objects).every(n => Number.isSafeInteger(n) && n >= 0));
-}
+export { validSave } from './save-schema.ts';
 
 export class Saves {
   private database?: Promise<IDBDatabase>;
+  private revision = 0;
 
   private open(): Promise<IDBDatabase> {
     return this.database ??= new Promise((resolve, reject) => {
@@ -41,21 +23,46 @@ export class Saves {
       const request = db.transaction('sessions').objectStore('sessions').get('shop');
       request.onerror = () => reject(request.error);
       request.onsuccess = () => {
-        if (request.result === undefined || validSave(request.result)) resolve(request.result);
-        else reject(new Error('Сохранение повреждено или имеет неизвестную версию'));
+        try {
+          const save = migrateSave(request.result);
+          this.revision = save?.revision ?? 0;
+          resolve(save);
+        } catch (error) {
+          reject(error);
+        }
       };
     });
   }
 
-  async write(save?: Save): Promise<void> {
+  async write(snapshot?: Omit<Save, 'revision'>): Promise<void> {
     const db = await this.open();
     return new Promise((resolve, reject) => {
       const transaction = db.transaction('sessions', 'readwrite');
       const store = transaction.objectStore('sessions');
-      if (save) store.put(save, 'shop');
-      else store.delete('shop');
-      transaction.oncomplete = () => resolve();
-      transaction.onabort = () => reject(transaction.error);
+      let failure: unknown;
+      const nextRevision = this.revision + 1;
+      if (snapshot) {
+        const request = store.get('shop');
+        request.onsuccess = () => {
+          try {
+            const saved = migrateSave(request.result);
+            if ((saved?.revision ?? 0) !== this.revision) {
+              throw new Error('Прогресс изменился в другой вкладке. Перезагрузите игру.');
+            }
+            store.put({ ...snapshot, revision: nextRevision }, 'shop');
+          } catch (error) {
+            failure = error;
+            transaction.abort();
+          }
+        };
+      } else {
+        store.delete('shop');
+      }
+      transaction.oncomplete = () => {
+        this.revision = snapshot ? nextRevision : 0;
+        resolve();
+      };
+      transaction.onabort = () => reject(failure ?? transaction.error);
     });
   }
 }

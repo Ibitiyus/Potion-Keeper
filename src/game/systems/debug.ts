@@ -7,6 +7,7 @@ interface DebugControls {
   spawn: () => void;
   save: () => void;
   reset: () => void;
+  supplies: () => void;
 }
 
 export function mountDebug(controls: DebugControls): (fps: number) => void {
@@ -21,7 +22,7 @@ export function mountDebug(controls: DebugControls): (fps: number) => void {
   panel.querySelector('select')!.addEventListener('change', event => controls.weather((event.target as HTMLSelectElement).value));
   for (const [label, action] of [
     ['Коллизии', controls.collision], ['На старт', controls.spawn],
-    ['Сохранить', controls.save], ['Сбросить сохранение', controls.reset],
+    ['Пополнить ингредиенты', controls.supplies], ['Сохранить', controls.save], ['Сбросить сохранение', controls.reset],
   ] as const) {
     const button = document.createElement('button');
     button.type = 'button';

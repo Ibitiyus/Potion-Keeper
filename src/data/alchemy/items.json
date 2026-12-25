@@ -1,0 +1,328 @@
+[
+  {
+    "id": "moon-cap",
+    "name": "Лунный гриб",
+    "description": "Гриб с фиолетовой шляпкой, светящейся в сумерках.",
+    "category": "ingredient",
+    "rarity": "common",
+    "icon": "moon-cap",
+    "baseValue": 5,
+    "maxStack": 20,
+    "traits": {
+      "known": [
+        "sleep"
+      ],
+      "hidden": [
+        "mana"
+      ]
+    }
+  },
+  {
+    "id": "silverleaf",
+    "name": "Серебролист",
+    "description": "Прохладные листья с серебряными прожилками.",
+    "category": "ingredient",
+    "rarity": "common",
+    "icon": "silverleaf",
+    "baseValue": 6,
+    "maxStack": 20,
+    "traits": {
+      "known": [
+        "heal"
+      ],
+      "hidden": [
+        "cleanse"
+      ]
+    }
+  },
+  {
+    "id": "firebloom",
+    "name": "Огнецвет",
+    "description": "Алые лепестки сохраняют тепло даже после сушки.",
+    "category": "ingredient",
+    "rarity": "common",
+    "icon": "firebloom",
+    "baseValue": 8,
+    "maxStack": 20,
+    "traits": {
+      "known": [
+        "fire"
+      ],
+      "hidden": [
+        "strength"
+      ]
+    }
+  },
+  {
+    "id": "witchthorn",
+    "name": "Ведьмин шип",
+    "description": "Гибкая чёрная ветвь с острыми шипами.",
+    "category": "ingredient",
+    "rarity": "common",
+    "icon": "witchthorn",
+    "baseValue": 7,
+    "maxStack": 20,
+    "traits": {
+      "known": [
+        "poison"
+      ],
+      "hidden": [
+        "weaken"
+      ]
+    }
+  },
+  {
+    "id": "azure-crystal",
+    "name": "Лазурный кристалл",
+    "description": "Кристалл гудит рядом со свежим настоем.",
+    "category": "ingredient",
+    "rarity": "common",
+    "icon": "azure-crystal",
+    "baseValue": 10,
+    "maxStack": 20,
+    "traits": {
+      "known": [
+        "mana"
+      ],
+      "hidden": [
+        "magic"
+      ]
+    }
+  },
+  {
+    "id": "ectoplasm",
+    "name": "Эктоплазма",
+    "description": "Призрачная субстанция колышется внутри пузырька.",
+    "category": "ingredient",
+    "rarity": "rare",
+    "icon": "ectoplasm",
+    "baseValue": 15,
+    "maxStack": 20,
+    "traits": {
+      "known": [
+        "spirit"
+      ],
+      "hidden": [
+        "curse"
+      ]
+    }
+  },
+  {
+    "id": "amber-resin",
+    "name": "Янтарная смола",
+    "description": "Застывшая капля с тёплым сосновым запахом.",
+    "category": "ingredient",
+    "rarity": "common",
+    "icon": "amber-resin",
+    "baseValue": 6,
+    "maxStack": 20,
+    "traits": {
+      "known": [
+        "ward"
+      ],
+      "hidden": [
+        "stability"
+      ]
+    }
+  },
+  {
+    "id": "frostbane",
+    "name": "Морозник",
+    "description": "Холодные голубые лепестки с инеем на краях.",
+    "category": "ingredient",
+    "rarity": "common",
+    "icon": "frostbane",
+    "baseValue": 9,
+    "maxStack": 20,
+    "traits": {
+      "known": [
+        "cold"
+      ],
+      "hidden": [
+        "slow"
+      ]
+    }
+  },
+  {
+    "id": "water",
+    "name": "Водная основа",
+    "description": "Чистая вода для настоев. Расходуется одна мера за варку.",
+    "category": "base",
+    "rarity": "common",
+    "icon": "water",
+    "baseValue": 2,
+    "maxStack": 30,
+    "traits": {
+      "solvent": "water"
+    }
+  },
+  {
+    "id": "healing",
+    "name": "Исцеление",
+    "description": "Алхимическое зелье. Свойства и ценность зависят от качества варки.",
+    "category": "potion",
+    "rarity": "uncommon",
+    "icon": "healing",
+    "baseValue": 30,
+    "maxStack": 8,
+    "traits": {
+      "effect": "heal"
+    }
+  },
+  {
+    "id": "peaceful-sleep",
+    "name": "Спокойный сон",
+    "description": "Алхимическое зелье. Свойства и ценность зависят от качества варки.",
+    "category": "potion",
+    "rarity": "uncommon",
+    "icon": "peaceful-sleep",
+    "baseValue": 35,
+    "maxStack": 8,
+    "traits": {
+      "effect": "sleep"
+    }
+  },
+  {
+    "id": "mana-restoration",
+    "name": "Восстановление маны",
+    "description": "Алхимическое зелье. Свойства и ценность зависят от качества варки.",
+    "category": "potion",
+    "rarity": "uncommon",
+    "icon": "mana-restoration",
+    "baseValue": 40,
+    "maxStack": 8,
+    "traits": {
+      "effect": "mana"
+    }
+  },
+  {
+    "id": "venom",
+    "name": "Яд",
+    "description": "Алхимическое зелье. Свойства и ценность зависят от качества варки.",
+    "category": "potion",
+    "rarity": "uncommon",
+    "icon": "venom",
+    "baseValue": 45,
+    "maxStack": 8,
+    "traits": {
+      "effect": "poison"
+    }
+  },
+  {
+    "id": "antidote",
+    "name": "Противоядие",
+    "description": "Алхимическое зелье. Свойства и ценность зависят от качества варки.",
+    "category": "potion",
+    "rarity": "uncommon",
+    "icon": "antidote",
+    "baseValue": 50,
+    "maxStack": 8,
+    "traits": {
+      "effect": "cleanse"
+    }
+  },
+  {
+    "id": "magic-ward",
+    "name": "Магическая защита",
+    "description": "Алхимическое зелье. Свойства и ценность зависят от качества варки.",
+    "category": "potion",
+    "rarity": "uncommon",
+    "icon": "magic-ward",
+    "baseValue": 60,
+    "maxStack": 8,
+    "traits": {
+      "effect": "ward"
+    }
+  },
+  {
+    "id": "fire-strength",
+    "name": "Огненная сила",
+    "description": "Алхимическое зелье. Свойства и ценность зависят от качества варки.",
+    "category": "potion",
+    "rarity": "uncommon",
+    "icon": "fire-strength",
+    "baseValue": 65,
+    "maxStack": 8,
+    "traits": {
+      "effect": "strength"
+    }
+  },
+  {
+    "id": "magic-strength",
+    "name": "Магическая сила",
+    "description": "Алхимическое зелье. Свойства и ценность зависят от качества варки.",
+    "category": "potion",
+    "rarity": "uncommon",
+    "icon": "magic-strength",
+    "baseValue": 75,
+    "maxStack": 8,
+    "traits": {
+      "effect": "magic"
+    }
+  },
+  {
+    "id": "frost-potion",
+    "name": "Морозное зелье",
+    "description": "Алхимическое зелье. Свойства и ценность зависят от качества варки.",
+    "category": "potion",
+    "rarity": "rare",
+    "icon": "frost-potion",
+    "baseValue": 80,
+    "maxStack": 8,
+    "traits": {
+      "effect": "slow"
+    }
+  },
+  {
+    "id": "spirit-banishment",
+    "name": "Изгнание духов",
+    "description": "Алхимическое зелье. Свойства и ценность зависят от качества варки.",
+    "category": "potion",
+    "rarity": "rare",
+    "icon": "spirit-banishment",
+    "baseValue": 100,
+    "maxStack": 8,
+    "traits": {
+      "effect": "spirit"
+    }
+  },
+  {
+    "id": "invisibility",
+    "name": "Невидимость",
+    "description": "Алхимическое зелье. Свойства и ценность зависят от качества варки.",
+    "category": "potion",
+    "rarity": "rare",
+    "icon": "invisibility",
+    "baseValue": 120,
+    "maxStack": 8,
+    "traits": {
+      "effect": "invisible"
+    }
+  },
+  {
+    "id": "curse-removal",
+    "name": "Снятие проклятия",
+    "description": "Алхимическое зелье. Свойства и ценность зависят от качества варки.",
+    "category": "potion",
+    "rarity": "rare",
+    "icon": "curse-removal",
+    "baseValue": 150,
+    "maxStack": 8,
+    "traits": {
+      "effect": "remove-curse"
+    }
+  },
+  {
+    "id": "unstable-mixture",
+    "name": "Нестабильная смесь",
+    "description": "Осадок и резкий запах выдают непредсказуемое сочетание.",
+    "category": "potion",
+    "rarity": "common",
+    "icon": "unstable-mixture",
+    "baseValue": 6,
+    "maxStack": 8,
+    "traits": {
+      "effect": "unstable"
+    }
+  }
+]

@@ -1,0 +1,195 @@
+[
+  {
+    "id": "healing",
+    "base": "water",
+    "ingredients": [
+      "silverleaf",
+      "amber-resin"
+    ],
+    "product": "healing",
+    "temperature": 60,
+    "stability": 100,
+    "effect": {
+      "id": "heal",
+      "power": 36,
+      "seconds": 0
+    }
+  },
+  {
+    "id": "peaceful-sleep",
+    "base": "water",
+    "ingredients": [
+      "moon-cap",
+      "silverleaf"
+    ],
+    "product": "peaceful-sleep",
+    "temperature": 45,
+    "stability": 100,
+    "effect": {
+      "id": "sleep",
+      "power": 1,
+      "seconds": 90
+    }
+  },
+  {
+    "id": "mana-restoration",
+    "base": "water",
+    "ingredients": [
+      "moon-cap",
+      "azure-crystal"
+    ],
+    "product": "mana-restoration",
+    "temperature": 55,
+    "stability": 100,
+    "effect": {
+      "id": "mana",
+      "power": 32,
+      "seconds": 0
+    }
+  },
+  {
+    "id": "venom",
+    "base": "water",
+    "ingredients": [
+      "witchthorn",
+      "amber-resin"
+    ],
+    "product": "venom",
+    "temperature": 40,
+    "stability": 100,
+    "effect": {
+      "id": "poison",
+      "power": 14,
+      "seconds": 30
+    }
+  },
+  {
+    "id": "antidote",
+    "base": "water",
+    "ingredients": [
+      "silverleaf",
+      "witchthorn"
+    ],
+    "product": "antidote",
+    "temperature": 65,
+    "stability": 100,
+    "effect": {
+      "id": "cleanse",
+      "power": 2,
+      "seconds": 0
+    }
+  },
+  {
+    "id": "magic-ward",
+    "base": "water",
+    "ingredients": [
+      "azure-crystal",
+      "amber-resin"
+    ],
+    "product": "magic-ward",
+    "temperature": 70,
+    "stability": 100,
+    "effect": {
+      "id": "ward",
+      "power": 24,
+      "seconds": 120
+    }
+  },
+  {
+    "id": "fire-strength",
+    "base": "water",
+    "ingredients": [
+      "firebloom",
+      "amber-resin"
+    ],
+    "product": "fire-strength",
+    "temperature": 85,
+    "stability": 100,
+    "effect": {
+      "id": "strength",
+      "power": 18,
+      "seconds": 90
+    }
+  },
+  {
+    "id": "magic-strength",
+    "base": "water",
+    "ingredients": [
+      "firebloom",
+      "azure-crystal"
+    ],
+    "product": "magic-strength",
+    "temperature": 80,
+    "stability": 100,
+    "effect": {
+      "id": "magic",
+      "power": 25,
+      "seconds": 120
+    }
+  },
+  {
+    "id": "frost-potion",
+    "base": "water",
+    "ingredients": [
+      "frostbane",
+      "azure-crystal"
+    ],
+    "product": "frost-potion",
+    "temperature": 35,
+    "stability": 100,
+    "effect": {
+      "id": "slow",
+      "power": 26,
+      "seconds": 60
+    }
+  },
+  {
+    "id": "spirit-banishment",
+    "base": "water",
+    "ingredients": [
+      "ectoplasm",
+      "silverleaf"
+    ],
+    "product": "spirit-banishment",
+    "temperature": 65,
+    "stability": 100,
+    "effect": {
+      "id": "spirit",
+      "power": 30,
+      "seconds": 0
+    }
+  },
+  {
+    "id": "invisibility",
+    "base": "water",
+    "ingredients": [
+      "ectoplasm",
+      "moon-cap"
+    ],
+    "product": "invisibility",
+    "temperature": 50,
+    "stability": 100,
+    "effect": {
+      "id": "invisible",
+      "power": 1,
+      "seconds": 55
+    }
+  },
+  {
+    "id": "curse-removal",
+    "base": "water",
+    "ingredients": [
+      "ectoplasm",
+      "silverleaf",
+      "amber-resin"
+    ],
+    "product": "curse-removal",
+    "temperature": 75,
+    "stability": 100,
+    "effect": {
+      "id": "remove-curse",
+      "power": 3,
+      "seconds": 0
+    }
+  }
+]

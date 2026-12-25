@@ -41,6 +41,9 @@
             <button type="button" class="back" id="back" aria-label="Вернуться на стартовый экран">
               <span class="menu-mark" aria-hidden="true">‹</span>
             </button>
+            <button type="button" class="back" id="inventory" aria-label="Инвентарь">
+              <span class="inventory-mark" aria-hidden="true"></span>
+            </button>
             <button type="button" class="back" id="controls" aria-label="Настройки управления">
               <span class="settings-mark" aria-hidden="true"></span>
             </button>
@@ -86,6 +89,15 @@
             </div>
           </form>
           <div role="status"></div>
+        </dialog>
+        <dialog id="alchemy-dialog" class="alchemy-dialog" aria-labelledby="alchemy-title">
+          <header class="alchemy-header">
+            <h2 id="alchemy-title">Инвентарь</h2>
+            <button type="button" class="alchemy-close" autofocus>Закрыть</button>
+          </header>
+          <nav class="alchemy-nav" aria-label="Панели алхимии"></nav>
+          <section class="alchemy-content" aria-label="Содержимое панели"></section>
+          <div class="alchemy-status" role="status" aria-live="polite"></div>
         </dialog>
         <p id="save-status" class="save-status" role="status" hidden></p>
       </section>

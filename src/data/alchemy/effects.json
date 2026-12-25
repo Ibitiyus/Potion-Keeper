@@ -1,0 +1,92 @@
+[
+  {
+    "id": "sleep",
+    "name": "Спокойный сон",
+    "available": false
+  },
+  {
+    "id": "mana",
+    "name": "Восстановление маны",
+    "available": false
+  },
+  {
+    "id": "heal",
+    "name": "Восстановление здоровья",
+    "available": false
+  },
+  {
+    "id": "cleanse",
+    "name": "Очищение",
+    "available": false
+  },
+  {
+    "id": "fire",
+    "name": "Огонь",
+    "available": false
+  },
+  {
+    "id": "strength",
+    "name": "Временное усиление",
+    "available": false
+  },
+  {
+    "id": "poison",
+    "name": "Яд",
+    "available": false
+  },
+  {
+    "id": "weaken",
+    "name": "Ослабление",
+    "available": false
+  },
+  {
+    "id": "magic",
+    "name": "Усиление магии",
+    "available": false
+  },
+  {
+    "id": "spirit",
+    "name": "Духовная магия",
+    "available": false
+  },
+  {
+    "id": "curse",
+    "name": "Проклятие",
+    "available": false
+  },
+  {
+    "id": "ward",
+    "name": "Защита",
+    "available": false
+  },
+  {
+    "id": "stability",
+    "name": "Стабилизация",
+    "available": false
+  },
+  {
+    "id": "cold",
+    "name": "Холод",
+    "available": false
+  },
+  {
+    "id": "slow",
+    "name": "Замедление",
+    "available": false
+  },
+  {
+    "id": "invisible",
+    "name": "Невидимость",
+    "available": false
+  },
+  {
+    "id": "unstable",
+    "name": "Нестабильность",
+    "available": false
+  },
+  {
+    "id": "remove-curse",
+    "name": "Снятие проклятий",
+    "available": false
+  }
+]
