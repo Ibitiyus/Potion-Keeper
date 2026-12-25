@@ -1,11 +1,22 @@
 import { neutralBatch, sameBatch, validBatch, type Batch } from './batches.ts';
-import { integer, itemById, record } from './catalog.ts';
+import { effectById, integer, itemById, record } from './catalog.ts';
 import type { EffectStrength } from './catalog.ts';
 
 export const BAG_SIZE = 24;
 export const CHEST_SIZE = 24;
 
+export interface PotionDetails {
+  componentRarity?: number; onset?: number; purity: number; stability: number; toxicity: number; saturation: number;
+  secondary?: string; sideEffect?: string;
+}
+const validDetails = (v: unknown) => record(v)
+  && (v.componentRarity===undefined || integer(v.componentRarity,0,100)) && (v.onset===undefined || integer(v.onset,0,100)) && ['purity','stability','toxicity','saturation'].every(k => integer(v[k],0,100))
+  && [v.secondary,v.sideEffect].every(e=>e===undefined || typeof e==='string' && effectById.has(e));
+const sameDetails = (a?:PotionDetails,b?:PotionDetails) =>
+  (!a || !b) ? a===b : a.componentRarity===b.componentRarity && a.onset===b.onset && a.purity===b.purity && a.stability===b.stability && a.toxicity===b.toxicity &&
+    a.saturation===b.saturation && a.secondary===b.secondary && a.sideEffect===b.sideEffect;
 export interface PotionStats {
+  details?: PotionDetails;
   quality: number;
   value: number;
   effect: EffectStrength;
@@ -28,14 +39,14 @@ export function validStack(value: unknown): value is Stack {
   if (item.category !== 'potion') return value.potion === undefined;
   const potion = value.potion;
   return record(potion) && integer(potion.quality, 0, 100) && integer(potion.value, 0)
-    && record(potion.effect) && potion.effect.id === item.traits.effect
+    && (potion.details === undefined || validDetails(potion.details)) && record(potion.effect) && potion.effect.id === item.traits.effect
     && integer(potion.effect.power, 0) && integer(potion.effect.seconds, 0);
 }
 
 export function stackMatches(a: Stack, b: Stack): boolean {
   const x = a.potion;
   const y = b.potion;
-  return a.id === b.id && sameBatch(a.batch, b.batch) && (!x || !y ? x === y : x.quality === y.quality && x.value === y.value
+  return a.id === b.id && sameBatch(a.batch, b.batch) && (!x || !y ? x === y : x.quality === y.quality && x.value === y.value && sameDetails(x.details,y.details)
     && x.effect.id === y.effect.id && x.effect.power === y.effect.power && x.effect.seconds === y.effect.seconds);
 }
 

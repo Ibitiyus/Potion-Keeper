@@ -1,4 +1,4 @@
-import { calculateQuality } from '../../game/alchemy/brewing.ts';
+import { masteryRank, ranks, renameVariation } from '../../game/alchemy/mastery.ts';
 import type { AlchemyProgress } from '../../game/alchemy/brewing.ts';
 import { effectById, itemById, items, recipes } from '../../game/alchemy/catalog.ts';
 import type { Recipe } from '../../game/alchemy/catalog.ts';
@@ -14,7 +14,7 @@ export class Grimoire {
   private section: Section = 'Рецепты';
 
   render(progress: AlchemyProgress, update: () => void, manual: (recipe: Recipe) => void,
-    quick: (recipe: Recipe) => void): HTMLElement {
+    quick: (recipe: Recipe) => void, save?: (next:AlchemyProgress)=>void, equipment: readonly string[]=[]): HTMLElement {
     const book = node('div', 'grimoire');
     const nav = node('nav', 'alchemy-toolbar');
     nav.setAttribute('aria-label', 'Разделы гримуара');
@@ -23,7 +23,7 @@ export class Grimoire {
     }
     const pages = node('div', 'grimoire-pages');
     if (this.section === 'Ингредиенты') this.ingredients(pages, progress);
-    if (this.section === 'Рецепты') this.formulas(pages, progress, manual, quick);
+    if (this.section === 'Рецепты') this.formulas(pages, progress, manual, quick, save, equipment);
     if (this.section === 'Магические свойства') this.properties(pages, progress);
     if (this.section === 'Статистика') this.stats(pages, progress);
     book.append(nav, pages);
@@ -44,7 +44,7 @@ export class Grimoire {
   }
 
   private formulas(pages: HTMLElement, progress: AlchemyProgress, manual: (recipe: Recipe) => void,
-    quick: (recipe: Recipe) => void): void {
+    quick: (recipe: Recipe) => void, save?: (next:AlchemyProgress)=>void, equipment: readonly string[]=[]): void {
     const summary = node('p', 'grimoire-summary', `Изучено ${progress.discovered.length} из ${recipes.length} рецептов.`);
     pages.append(summary);
     if (!progress.discovered.length) summary.append(' Первая удачная варка откроет запись.');
@@ -56,12 +56,25 @@ export class Grimoire {
       const heading = node('div', 'item-heading');
       heading.append(sprite(item.icon), node('h3', '', item.name));
       const parts = recipe.ingredients.map(id => itemById.get(id)!.name).join(' + ');
-      const quickQuality = calculateQuality(recipe.temperature, 60, recipe);
-      card.append(heading, node('p', '', `${parts} · ${itemById.get(recipe.base)!.name}`),
+      const rank=masteryRank(progress.mastery?.[recipe.id], true);
+      card.append(heading);
+      card.append(node('p','', 'Освоение: '+ranks[rank]+' · '+rank+'/5'));
+      const hints=[
+        'Повторяйте удачный опыт и пробуйте другой способ подготовки.',
+        'На связывании важна однородность, а на заключительной стадии смеси нужен покой.',
+        'Добавьте компонент к выбранной формуле. Родственные свойства усиливают действие.',
+        'Реагенты из свежей, чистой партии дают лучшую основу для сложных опытов.',
+        'Вы освоили этот рецепт. Сравните результаты своих авторских вариантов.',
+      ];
+      card.append(node('p','alchemy-muted',hints[rank-1]));
+      if (equipment.includes('library')) card.append(node('p','alchemy-muted',
+        'Из библиотеки: '+(recipe.effect.seconds>0 ? 'совместимая добавка продлевает действие настоя, а конфликт свойств этому мешает.' :
+        'сначала сравните чистоту партий, затем меняйте обработку по одному компоненту.')));
+      card.append(node('p', '', `${parts} · ${itemById.get(recipe.base)!.name}`),
         node('p', '', `${recipe.temperature}° · базовая цена ${item.baseValue} зол.`),
         node('p', 'alchemy-muted', `Приготовлено ${stat?.count ?? 0} · лучший результат ${stat?.best ?? 0}/100`));
       const buttons = node('div', 'alchemy-toolbar');
-      const automatic = button(`Сварить быстро · ${quickQuality}`, () => quick(recipe), 'alchemy-primary');
+      const automatic = button('Сварить быстро', () => quick(recipe), 'alchemy-primary');
       const bag = progress.bag;
       const enough = countItem(bag, recipe.base) > 0 && recipe.ingredients.every(id =>
         countItem(bag, id) >= recipe.ingredients.filter(part => part === id).length);
@@ -69,6 +82,22 @@ export class Grimoire {
       buttons.append(automatic, button('Повторить вручную', () => manual(recipe)));
       if (!enough) card.append(node('p', 'alchemy-muted', 'Для быстрой варки нужны компоненты в инвентаре.'));
       card.append(buttons);
+      for(const [key, variant] of Object.entries(progress.variations ?? {})){
+        if(variant.recipe!==recipe.id) continue;
+        const named=node('section','grimoire-card');
+        named.append(node('h4','',variant.name),node('p','alchemy-muted',
+          variant.input.ingredients.map(id=>itemById.get(id)!.name).join(' + ')+' · рекорд '+variant.best+'/100'));
+        if(save){
+          const name=node('input'); name.value=variant.name; name.maxLength=48; name.setAttribute('aria-label','Название авторского рецепта');
+          named.append(name,button('Сохранить название',()=>{
+            const next=renameVariation(progress,key,name.value); if(next) save(next);
+          }));
+        }
+        const again=button('Повторить авторский настой',()=>quick({...recipe,id:key}));
+        again.disabled=countItem(progress.bag,recipe.base)<1 || variant.input.ingredients.some(i=>
+          countItem(progress.bag,i)<variant.input.ingredients.filter(s=>s===i).length);
+        named.append(again);card.append(named);
+      }
       pages.append(card);
     }
   }

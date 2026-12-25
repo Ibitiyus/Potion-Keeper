@@ -17,6 +17,7 @@ export class GameInterface {
   private readonly clock = element('clock');
   private readonly weather = element('weather');
   private readonly gold = element('gold');
+  private readonly shopState = element('shop-open-state');
   private readonly saveStatus = element('save-status');
   private readonly title = element('title-screen');
   private readonly hud = element('hud');
@@ -145,11 +146,16 @@ export class GameInterface {
     label.className = 'audio-setting';
   }
 
-  updateStatus(clock: string, weather: string, gold: number): void {
+  updateStatus(clock: string, weather: string, gold: number, shopState = 'closed'): void {
     if (this.clock.textContent !== clock) this.clock.textContent = clock;
     if (this.weather.textContent !== weather) this.weather.textContent = weather;
     const amount = `${gold} зол.`;
     if (this.gold.textContent !== amount) this.gold.textContent = amount;
+    const label = shopState === 'open' ? 'Открыто' : shopState === 'closing' ? 'Закрываемся' : 'Закрыто';
+    if (this.shopState.textContent !== label) {
+      this.shopState.textContent = label;
+      this.shopState.dataset.state = shopState;
+    }
   }
 
   openObject(target: ShopObject, rest?: () => void): void {

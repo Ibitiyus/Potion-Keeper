@@ -195,3 +195,25 @@
 }
 
 @media (max-height: 400px) { .brew-cauldron { width: min(100%, 84px); } }
+
+/* Trading menus stay readable on landscape phones. */
+.trade-board, .trade-grid { display:grid; gap:12px; }
+.trade-grid { grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr)); align-items:start; }
+.trade-card,.trade-bar,.trade-empty { min-width:0; border:1px solid #8a674a; padding:12px; background:linear-gradient(150deg,#4c382d,#30241e); border-radius:5px; }
+.trade-bar { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; }
+.trade-bar h3,.trade-bar p { margin:0; }
+.trade-customer { display:flex; align-items:flex-start; gap:14px; }
+.customer-portrait { flex:none; width:64px; height:64px; object-fit:contain; image-rendering:pixelated; background:#262321; border:1px solid #b78f63; }
+.trade-dialogue { color:#f2d5a2; font-style:italic; }
+.trade-field, .trade-controls { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.trade-controls { margin-top:10px; }
+.trade-field { justify-content:space-between; }
+.trade-field input { width:80px; }
+.trade-price { color:#f3cb8b; font-weight:700; }
+.trade-card details { margin-top:10px; }
+.trade-card summary { min-height:44px; cursor:pointer; padding:8px 0; }
+.trade-report { display:grid; grid-template-columns:1fr auto; gap:8px; margin:0; }
+.trade-report dt,.trade-report dd { padding:8px; margin:0; border-bottom:1px solid #75563f; }
+.trade-report dd { text-align:right; color:#f3cb8b; font-weight:700; }
+.trade-empty { color:#e4cfaf; }
+@media(max-height:500px) { .trade-board { gap:8px; } .trade-card,.trade-bar,.trade-empty { padding:8px; } }

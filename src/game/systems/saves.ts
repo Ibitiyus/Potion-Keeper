@@ -1,4 +1,4 @@
-import { migrateSave } from './save-schema.ts';
+import { migrateSave, validSave as validateSnapshot } from './save-schema.ts';
 import type { Save } from './save-schema.ts';
 
 export { validSave } from './save-schema.ts';
@@ -35,6 +35,7 @@ export class Saves {
   }
 
   async write(snapshot?: Omit<Save, 'revision'>): Promise<void> {
+    if (snapshot && !validateSnapshot({ ...snapshot, revision: 1 })) throw new Error('Недопустимый снимок игры');
     const db = await this.open();
     return new Promise((resolve, reject) => {
       const transaction = db.transaction('sessions', 'readwrite');

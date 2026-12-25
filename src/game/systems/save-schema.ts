@@ -4,6 +4,8 @@ import type { AlchemyProgress } from '../alchemy/brewing.ts';
 import { integer, itemById, record, recipeById } from '../alchemy/catalog.ts';
 import { BAG_SIZE, CHEST_SIZE, validStack } from '../alchemy/inventory.ts';
 import type { Point } from '../model.ts';
+import { newTrade, validTrade, type TradeState } from './trade.ts';
+import { validResearch } from '../alchemy/mastery.ts';
 
 interface WorldSave {
   day: number;
@@ -16,7 +18,8 @@ interface WorldSave {
 
 export interface LegacySave extends WorldSave { version: 1 }
 export interface Save extends WorldSave {
-  version: 3;
+  version: 4;
+  trade: TradeState;
   revision: number;
   alchemy: AlchemyProgress;
 }
@@ -34,10 +37,10 @@ function validSlots(value: unknown, length: number): boolean {
   return Array.isArray(value) && value.length === length && [...value].every(stack => stack === null || validStack(stack));
 }
 
-function validAlchemy(value: unknown): value is AlchemyProgress {
-  if (!record(value) || !validSlots(value.bag, BAG_SIZE) || !validSlots(value.chest, CHEST_SIZE)
+function validAlchemy(value: unknown, chestSize = CHEST_SIZE): value is AlchemyProgress {
+  if (!record(value) || !validSlots(value.bag, BAG_SIZE) || !validSlots(value.chest, chestSize)
     || !Array.isArray(value.discovered) || new Set(value.discovered).size !== value.discovered.length
-    || ![...value.discovered].every(id => recipeById.has(id)) || !record(value.properties) || !record(value.stats)) return false;
+    || ![...value.discovered].every(id => recipeById.has(id)) || !record(value.properties) || !record(value.stats) || !validResearch(value)) return false;
   return Object.entries(value.properties).every(([id, list]) => {
     const hidden = itemById.get(id)?.traits.hidden;
     return Boolean(hidden && Array.isArray(list) && [...list].every(property => hidden.includes(property)));
@@ -45,19 +48,26 @@ function validAlchemy(value: unknown): value is AlchemyProgress {
     itemById.get(id)?.category === 'potion' && record(stats) && integer(stats.count, 1) && integer(stats.best, 0, 100));
 }
 
-export function validSave(value: unknown): value is Save | LegacySave | (Omit<Save, 'version'> & { version: 2 }) {
+type PreviousSave = Omit<Save, 'version' | 'trade'> & { version: 2 | 3 };
+
+export function validSave(value: unknown): value is Save | LegacySave | PreviousSave {
   if (!record(value) || !validWorld(value)) return false;
-  return value.version === 1 || ((value.version === 2 || value.version === 3) && integer(value.revision, 1) && validAlchemy(value.alchemy));
+  if (value.version === 1) return true;
+  if (!integer(value.revision, 1)) return false;
+  if (value.version === 2 || value.version === 3) return validAlchemy(value.alchemy);
+  if (value.version !== 4 || !validTrade(value.trade) || value.trade.day !== value.day) return false;
+  return validAlchemy(value.alchemy, CHEST_SIZE * (value.trade.upgrades.includes('chest') ? 2 : 1));
 }
 
 export function migrateSave(value: unknown): Save | undefined {
   if (value === undefined) return;
   if (!validSave(value)) throw new Error('Сохранение повреждено или имеет неизвестную версию');
-  if (value.version === 1) return { ...value, version: 3, revision: 0, alchemy: newAlchemy() };
-  if (value.version === 3) return value;
+  if (value.version === 4) return value;
+  const trade = newTrade(value.day, value.gold);
+  if (value.version === 1) return { ...value, version: 4, revision: 0, alchemy: newAlchemy(), trade };
   const migrateSlots = (slots: AlchemyProgress['bag']) => slots.map(stack =>
     stack && itemById.get(stack.id)?.category === 'ingredient' && !stack.batch
       ? { ...stack, batch: { ...neutralBatch } } : stack);
-  return { ...value, version: 3, alchemy: { ...value.alchemy,
+  return { ...value, version: 4, trade, alchemy: { ...value.alchemy,
     bag: migrateSlots(value.alchemy.bag), chest: migrateSlots(value.alchemy.chest) } };
 }

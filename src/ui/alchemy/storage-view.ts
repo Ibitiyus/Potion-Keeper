@@ -26,7 +26,7 @@ export class StorageView {
     this.amount = 1;
   }
 
-  render(progress: AlchemyProgress, chestAccess: boolean, update: () => void, commit: Commit, status: (text: string) => void): HTMLElement {
+  render(progress: AlchemyProgress, chestAccess: boolean, update: () => void, commit: Commit, status: (text: string) => void, analyzer=false): HTMLElement {
     const board = node('div', 'storage-board');
     const slots = progress[this.container];
     const other = this.container === 'bag' ? 'chest' : 'bag';
@@ -98,7 +98,7 @@ export class StorageView {
     const selected = this.selected;
     const stack = selected === undefined ? null : slots[selected];
     if (stack && selected !== undefined) {
-      detail.append(describe(stack));
+      detail.append(describe(stack,analyzer));
       if (this.moving) {
         detail.append(node('p', 'alchemy-muted', this.moving === 'move' ? 'Выберите ячейку назначения.'
           : `Выберите ячейку для ${this.amount} шт.`), button('Отменить перенос', () => {

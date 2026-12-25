@@ -6,6 +6,10 @@ import { WEATHER, weatherNames } from '../systems/clock.ts';
 import type { Weather } from '../systems/clock.ts';
 import { Lighting } from '../systems/lighting.ts';
 import { ShopCat } from '../systems/cat.ts';
+import { ShopImprovements } from '../art/shop-improvements.ts';
+import { makeCustomers } from '../art/customers.ts';
+import { ShopGuests } from '../systems/shop-guests.ts';
+import { selectVisibleCustomers } from '../systems/trade.ts';
 import { makeDetails } from '../art/shop-details.ts';
 import { makeFurniture } from '../art/furniture.ts';
 import { makeKeeper } from '../art/keeper.ts';
@@ -31,6 +35,9 @@ export class ShopScene extends Phaser.Scene {
   private candidates: ShopObject[] = [];
   private illumination!: Lighting;
   private cat!: ShopCat;
+  private guests!: ShopGuests;
+  private improved!: ShopImprovements;
+  private inspectedTrade?: ShopSession['trade'];
   private highlight!: Phaser.GameObjects.Graphics;
   private weatherOverride?: Weather;
   private debugFps?: (fps: number) => void;
@@ -44,6 +51,9 @@ export class ShopScene extends Phaser.Scene {
     makeFurniture(this.textures);
     makeKeeper(this.textures);
     makeDetails(this.textures);
+    makeCustomers(this.textures);
+    this.guests = new ShopGuests(this, shop);
+    this.improved = new ShopImprovements(this, shop);
     this.add.image(0, 0, 'room').setOrigin(0);
     this.illumination = new Lighting(this, roomWidth, roomHeight, shop.windows);
     const barriers = this.physics.add.staticGroup();
@@ -124,13 +134,22 @@ export class ShopScene extends Phaser.Scene {
     const { audio, clock } = this.session;
     const weather = this.weatherOverride ?? clock.weather;
     const previousDay = clock.day;
+    const trade = this.session.trade;
+    if(this.inspectedTrade!==trade) {
+      this.inspectedTrade=trade;
+      this.guests.updateSign(trade.status, trade.upgrades.includes('sign'));
+      this.improved.update(trade.upgrades,trade.display);
+    }
     if (this.ui.active) {
       this.session.update(delta, this.keeper);
       this.cat.update(delta, time);
+      this.session.readyCustomerIds = this.guests.update(delta, time,
+        selectVisibleCustomers(trade, clock.day, clock.minute),
+        id => trade.orders.find(order => order.id === id)?.status);
       if (clock.day !== previousDay) void this.session.save(this.keeper);
     }
     this.illumination.update(time, clock.minute, weather);
-    this.ui.updateStatus(clock.display, weatherNames[weather], this.session.gold);
+    this.ui.updateStatus(clock.display, weatherNames[weather], this.session.gold, this.session.trade.status);
     this.debugFps?.(this.game.loop.actualFps);
 
     const camera = this.cameras.main;
@@ -188,8 +207,9 @@ export class ShopScene extends Phaser.Scene {
       case 'alchemy':
         this.ui.openAlchemy(() => this.alchemyPanels.open('cauldron'));
         break;
+      case 'exit':
       case 'trade':
-        this.ui.openAlchemy(() => this.alchemyPanels.open('supplier'));
+        this.ui.openAlchemy(() => this.alchemyPanels.open('trade'));
         break;
       case 'book':
         this.ui.openAlchemy(() => this.alchemyPanels.open('grimoire'));
@@ -201,15 +221,14 @@ export class ShopScene extends Phaser.Scene {
         this.cat.greet();
         this.ui.showNotice(target);
         break;
-      case 'fire':
       case 'display':
+        this.ui.openAlchemy(() => this.alchemyPanels.open('display'));
+        break;
+      case 'fire':
         this.ui.showNotice(target);
         break;
       case 'rest':
-        this.ui.openObject(target, () => {
-          this.session.clock.rest();
-          void this.session.save(this.keeper);
-        });
+        this.ui.openAlchemy(() => this.alchemyPanels.open('day'));
         break;
       default:
         this.ui.openObject(target);

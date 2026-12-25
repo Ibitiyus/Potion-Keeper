@@ -493,3 +493,7 @@ kbd {
   .notice { bottom: 12px; width: min(44%, 400px); }
 }
 .shop-status, .notice, .hud-menu, .interact { z-index: 1; }
+
+#shop-open-state { color:#e7c7a2; white-space:nowrap; }
+#shop-open-state[data-state='open'] { color:#b7dfaa; }
+#shop-open-state[data-state='closing'] { color:#f4cd8a; }

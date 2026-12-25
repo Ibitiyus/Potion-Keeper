@@ -1,6 +1,9 @@
 import { priceOf, purchase, supplyIds, type Grade } from '../../game/systems/supplier.ts';
 import { brew, quickBrew, qualityLabel } from '../../game/alchemy/brewing.ts';
 import type { AlchemyProgress, BrewResult } from '../../game/alchemy/brewing.ts';
+import { masteryRank } from '../../game/alchemy/mastery.ts';
+import { claimSupplies, type TradeContext, type TradeState } from '../../game/systems/trade.ts';
+import { TradeView, type TradePanel } from './trade-view.ts';
 import { itemById } from '../../game/alchemy/catalog.ts';
 import type { ShopSession } from '../../game/systems/session.ts';
 import type { Point } from '../../game/model.ts';
@@ -10,9 +13,9 @@ import { StorageView } from './storage-view.ts';
 import { button, pressed, node } from './elements.ts';
 import './panels.css';
 
-type Panel = 'supplier' | 'bag' | 'chest' | 'cauldron' | 'grimoire';
+type Panel = TradePanel | 'supplier' | 'bag' | 'chest' | 'cauldron' | 'grimoire';
 const labels: Record<Panel, string> = {
-  supplier: 'Закупки у Агаты', bag: 'Инвентарь', chest: 'Сундук ингредиентов', cauldron: 'Алхимический котёл', grimoire: 'Гримуар',
+  trade: 'Прилавок', display: 'Витрина', upgrades: 'Улучшения', day: 'Итоги дня', supplier: 'Закупки у Агаты', bag: 'Инвентарь', chest: 'Сундук ингредиентов', cauldron: 'Алхимический котёл', grimoire: 'Гримуар',
 };
 const errors = {
   invalid: 'Выберите основу и от двух до четырёх ингредиентов.',
@@ -31,6 +34,7 @@ export class AlchemyPanels {
   private readonly storage = new StorageView();
   private readonly cauldron = new BrewView();
   private readonly grimoire = new Grimoire();
+  private readonly shop = new TradeView();
   private panel: Panel = 'bag';
   private tabs: Panel[] = [];
   private busy = false;
@@ -43,7 +47,7 @@ export class AlchemyPanels {
   open(panel: Panel): void {
     if (this.busy || this.dialog.open) return;
     this.panel = panel;
-    this.tabs = panel === 'supplier' ? ['supplier'] : panel === 'chest' ? ['chest'] : panel === 'bag' ? ['bag'] : ['cauldron', 'grimoire', 'bag'];
+    this.tabs = ['trade', 'display', 'upgrades', 'supplier', 'day'].includes(panel) ? ['trade', 'display', 'supplier', 'upgrades', 'day'] : panel === 'chest' ? ['chest'] : panel === 'bag' ? ['bag'] : ['cauldron', 'grimoire', 'bag'];
     this.storage.reset(panel === 'chest');
     this.cauldron.reset();
     this.status('');
@@ -54,7 +58,7 @@ export class AlchemyPanels {
   private status = (text: string): void => { this.statusLabel.textContent = text; };
 
   private readonly render = (): void => {
-    const { alchemy } = this.session;
+    const { alchemy, trade, gold } = this.session;
     const tabs = this.tabs.length > 1 ? this.tabs.map(panel => pressed(button(panel === 'cauldron' ? 'Котёл' : labels[panel], () => {
       this.panel = panel;
       this.switchPanel();
@@ -65,9 +69,19 @@ export class AlchemyPanels {
     const top = this.content.scrollTop;
     const columns = ['.brew-shelf', '.brew-center', '.brew-parameters'];
     const offsets = columns.map(selector => this.content.querySelector(selector)?.scrollTop ?? 0);
-    if (this.panel === 'supplier') {
+    if (['trade', 'display', 'upgrades', 'day'].includes(this.panel)) {
+      this.content.replaceChildren(this.shop.render(this.panel as TradePanel, this.session, this.render,
+        (next, message) => { void this.commitCommerce(trade, alchemy, next, message); }, this.status,
+        () => { void this.endDay(); }));
+    } else if (this.panel === 'supplier') {
       const shop = node('section', 'storage-detail');
-      shop.append(node('h3', '', `Баланс · ${this.session.gold} зол.`));
+      shop.append(node('h3', '', `Баланс · ${this.session.gold} зол.`),
+        node('p', 'alchemy-muted', 'У каждой партии свои свойства. Редкая партия не всегда лучше устойчивой обычной.'));
+      shop.append(button('Попросить помощь Агаты', () => {
+        const result = claimSupplies({ trade, alchemy, gold });
+        if (!result.ok) return this.status(result.reason);
+        void this.commitCommerce(trade, alchemy, result, 'Агата поделилась ингредиентами.');
+      }));
       for (const id of supplyIds) {
         const row = node('div', 'alchemy-toolbar');
         row.append(node('strong', '', itemById.get(id)!.name));
@@ -85,19 +99,19 @@ export class AlchemyPanels {
       this.content.replaceChildren(shop);
     } else if (this.panel === 'cauldron') {
       this.content.replaceChildren(this.cauldron.render(alchemy, this.render, input => {
-        if (!this.busy) void this.finish(alchemy, brew(alchemy, input));
-      }));
+        if (!this.busy) void this.finish(alchemy, brew(alchemy, input, trade.upgrades.includes('cauldron'), trade.upgrades));
+      }, trade.upgrades.includes('cauldron'), trade.upgrades));
     } else if (this.panel === 'grimoire') {
       this.content.replaceChildren(this.grimoire.render(alchemy, this.render, recipe => {
         this.cauldron.reset(recipe);
         this.panel = 'cauldron';
         this.switchPanel();
       }, recipe => {
-        if (!this.busy) void this.finish(alchemy, quickBrew(alchemy, recipe.id));
-      }));
+        if (!this.busy) void this.finish(alchemy, quickBrew(alchemy, recipe.id, trade.upgrades.includes('cauldron'), trade.upgrades));
+      }, next => { void this.commit(alchemy, next, 'Название сохранено.'); }, trade.upgrades));
     } else {
       this.content.replaceChildren(this.storage.render(alchemy, this.panel === 'chest', this.render,
-        (previous, next, message) => { void this.commit(previous, next, message); }, this.status));
+        (previous, next, message) => { void this.commit(previous, next, message); }, this.status, trade.upgrades.includes('analyzer')));
     }
     this.content.scrollTop = top;
     columns.forEach((selector, index) => {
@@ -121,15 +135,32 @@ export class AlchemyPanels {
     const quality = potion.potion!.quality;
     const name = itemById.get(potion.id)!.name;
     const message = `${name} · ${qualityLabel(quality).toLocaleLowerCase('ru')} качество ${quality}/100.${result.discovered ? ' Рецепт записан в гримуар.' : ''}`;
+    const score = (progress: AlchemyProgress) => Object.entries(progress.mastery ?? {})
+      .reduce((sum, [id, mastery]) => sum + masteryRank(mastery, progress.discovered.includes(id)), 0);
     await this.commit(previous, result.progress, message, () => {
       if (this.panel === 'cauldron') {
         this.cauldron.reset();
         this.cauldron.result = potion;
+        this.cauldron.analysis = result.analysis;
       }
-    });
+    }, this.session.gold, { quality, discovered: result.discovered,
+      masteryGain: Math.max(0, score(result.progress) - score(previous)) });
   }
 
-  private async commit(previous: AlchemyProgress, next: AlchemyProgress, success: string, done?: () => void, balance = this.session.gold): Promise<void> {
+  private async commitCommerce(previousTrade: TradeState, previousAlchemy: AlchemyProgress, next: TradeContext, success: string): Promise<void> {
+    await this.runCommit(() => this.session.commitTrade(previousTrade, next.trade, previousAlchemy, next.alchemy,
+      this.position(), next.gold), success);
+  }
+
+  private async endDay(): Promise<void> {
+    await this.runCommit(() => this.session.finishDay(this.position()), 'Начался новый день!', () => this.dialog.close());
+  }
+
+  private async commit(previous: AlchemyProgress, next: AlchemyProgress, success: string, done?: () => void, balance = this.session.gold, brewed?: { quality: number; discovered: boolean; masteryGain?: number }): Promise<void> {
+    await this.runCommit(() => this.session.commitAlchemy(previous, next, this.position(), balance, brewed), success, done);
+  }
+
+  private async runCommit(action: () => Promise<boolean>, success: string, done?: () => void): Promise<void> {
     if (this.busy) return;
     this.busy = true;
     this.content.inert = true;
@@ -137,7 +168,7 @@ export class AlchemyPanels {
     this.close.disabled = true;
     this.status('Сохранение…');
     try {
-      if (await this.session.commitAlchemy(previous, next, this.position(), balance)) {
+      if (await action()) {
         done?.();
         this.status(success);
       } else {
