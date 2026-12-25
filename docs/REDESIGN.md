@@ -11,7 +11,7 @@ Reference study (visual principles, not imported artwork):
 ## Design contract
 
 - Original pixel-drawn textures and portraits, aligned to the native 640×360 scene and existing collision anchors. Cool charcoal and moss shadows, aged copper and honey light, readable material/color silhouettes.
-- Pixel-cut panels, tool slots, brass edges, selected moss states, parchment pages and high-contrast type. Use the locally bundled Pixelify Sans (OFL-1.1) for display text and ordinary readable system type for longer instructions. No external runtime fonts or graphics.
+- Pixel-cut panels, tool slots, brass edges, selected moss states, parchment pages and high-contrast type. Use the locally bundled Press Start 2P (OFL-1.1) for display text and ordinary readable system type for longer instructions. No external runtime fonts or graphics.
 - Keep phone-landscape touch interaction thumb-reachable: controls in small corner zones, direct scene taps elsewhere, a distinct action button, visible destination, larger status text and concise controls. Honor safe areas, orientation, focus and dialogs. Desktop keyboard and mouse remain supported.
 - Preserve simulation, inventory, economy and saves. This is a visual and input update, not a balance/content reset. Keep hit regions separate from sprite silhouettes.
 

@@ -36,6 +36,9 @@ export class ControlPanel {
 
   open(): void {
     this.dialog.showModal();
+    const title=this.dialog.querySelector<HTMLElement>('h2');
+    if(title){title.tabIndex=-1;title.focus({preventScroll:true});}
+    this.dialog.scrollTop=0;
   }
 
   private apply(onChange: () => void): void {

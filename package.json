@@ -14,7 +14,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@fontsource-variable/pixelify-sans": "5.3.1",
+    "@fontsource/press-start-2p": "5.3.1",
     "phaser": "3.90.0"
   },
   "devDependencies": {

@@ -42,8 +42,8 @@ export class ShopGuests {
     this.nav=new GuestRoutes(layout);
     const counter=layout.objects.find(o=>o.kind==='counter')!, door=layout.objects.find(o=>o.kind==='door')!;
     this.signs = [{x:counter.x,y:counter.y-9,z:counter.y+1},{x:door.x,y:door.y-19,z:door.y+1}].map(p=>
-      scene.add.text(p.x,p.y,'', {fontFamily:'monospace',fontSize:'10px',fontStyle:'bold',
-        backgroundColor:'#393136',color:'#f5dfb4',padding:{x:4,y:2}}).setResolution(2).setOrigin(.5).setDepth(p.z));
+      scene.add.text(p.x,p.y,'', {fontFamily:'Press Start 2P, monospace',fontSize:'8px',fontStyle:'normal',
+        backgroundColor:'#393136',color:'#f5dfb4',padding:{x:3,y:2}}).setResolution(1).setOrigin(.5).setDepth(p.z));
   }
 
   updateSign(status: string, improved: boolean): void {
@@ -54,6 +54,7 @@ export class ShopGuests {
       sign.setText(`${improved?'✦ ':''}${statusNames[status]??statusNames.closed}`)
         .setBackgroundColor(status==='open'?'#345140':status==='closing'?'#71492e':'#433339')
         .setColor(improved?'#fff0ae':'#fff0d6');
+      sign.setScale(Math.min(1,76/Math.max(1,sign.width)));
     }
   }
 
@@ -78,7 +79,7 @@ export class ShopGuests {
         const who=customerLooks.find(c=>c===v.archetype)??'mira';
         const image=this.scene.add.image(this.nav.entry.x,this.nav.entry.y,`guest-${who}-back-0`).setOrigin(.5,1);
         const cue=this.scene.add.text(image.x,image.y-37,'…',{
-          fontFamily:'monospace',fontSize:'12px',fontStyle:'bold',color:'#312835',backgroundColor:'#f6dea6',padding:{x:3,y:0},
+          fontFamily:'Press Start 2P, monospace',fontSize:'8px',fontStyle:'normal',color:'#312835',backgroundColor:'#f6dea6',padding:{x:3,y:0},
         }).setResolution(2).setOrigin(.5,1).setVisible(false);
         guest={id:v.id,who,image,cue,phase:'enter',queueIndex:i,path:[],pathIndex:0,face:'back',flip:false,remaining:300,travelled:0,waited:0,phaseOffset:(i*783+v.id.length*97)%3100};
         this.guests.set(v.id,guest);

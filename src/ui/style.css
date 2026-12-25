@@ -2,7 +2,7 @@
   color-scheme: dark;
   --ink:#171d1f; --wood:#322725; --gold:#d4a36a; --teal:#5e9d8b; --paper:#e6cf9b;
   --muted:#b8ad96; --outline:#171619; --rim:#825d43; --bright:#f8e6bd;
-  --pixel-font:'Pixelify Sans Variable','Courier New',monospace;
+  --pixel-font:'Press Start 2P','Courier New',monospace;
   --body-font:system-ui,-apple-system,sans-serif;
   --left-safe:env(safe-area-inset-left,0px); --right-safe:env(safe-area-inset-right,0px);
   --top-safe:env(safe-area-inset-top,0px); --bottom-safe:env(safe-area-inset-bottom,0px);
@@ -135,3 +135,35 @@ h1{margin:0;font:700 clamp(46px,8.7cqw,108px)/.79 var(--pixel-font);letter-spaci
 }
 .title-screen::before{content:'';position:absolute;pointer-events:none;left:58%;top:63%;width:2px;height:2px;background:#d7de9a;opacity:.8;box-shadow:28px -17px #e6d391,62px 32px #bbc68b,117px 9px #f4e3a2,143px -49px #a5bb8b,185px 21px #d5d69c,210px -12px #f5db9b,242px 40px #d4d69f;image-rendering:pixelated}
 @media (prefers-reduced-motion:no-preference){.title-screen::before{animation:cover-motes 5s steps(10,end) infinite alternate}@keyframes cover-motes{0%{transform:translate(0,0);opacity:.2}50%{opacity:.9}100%{transform:translate(10px,-12px);opacity:.45}}}
+/* Press Start 2P is native arcade typography with substantially wider glyphs.
+   Keep dense explanatory prose legible in the body typeface. */
+:root {--pixel-font:'Press Start 2P','Courier New',monospace}
+.brand{font-weight:400;font-size:12px;letter-spacing:.04em}.chapter,.footer{font-weight:400;font-size:10px}
+.eyebrow{font:400 clamp(9px,1.3cqw,14px)/1.3 var(--pixel-font);letter-spacing:.02em}
+.title-copy h1{font:400 clamp(32px,5.8cqw,56px)/1.12 var(--pixel-font);letter-spacing:-.03em;text-shadow:3px 3px #8e6148,5px 5px #101f21}
+.start{font:400 clamp(12px,1.5cqw,16px)/1.45 var(--pixel-font);gap:10px}.start span{min-width:0}
+.audio-setting{font:400 11px/1.5 var(--pixel-font)}
+.location{font:400 11px/1.45 var(--pixel-font)}
+.shop-status{font:400 12px/1.45 var(--pixel-font)}.shop-status span{gap:4px;padding-inline:6px}
+.interact{font:400 12px/1.5 var(--pixel-font)}.interact #target{overflow-wrap:anywhere}
+kbd{font:400 10px/1 var(--pixel-font)}.notice strong{font:400 13px/1.6 var(--pixel-font)}
+.shop-dialog h2{font:400 18px/1.55 var(--pixel-font);overflow-wrap:anywhere}.dialog-actions button{font:400 11px/1.5 var(--pixel-font)}.control-fields output{font:400 11px/1.5 var(--pixel-font);text-align:right}
+.rotate-screen h2{font:400 18px/1.65 var(--pixel-font)}
+.save-stamp span{font:400 9px/1.5 var(--pixel-font);letter-spacing:0}.save-stamp strong{font:400 11px/1.6 var(--pixel-font);overflow-wrap:anywhere}
+@media (any-pointer:coarse) and (orientation:landscape){
+ .title-copy h1{font-size:clamp(28px,5.5cqw,46px);line-height:1.15}.eyebrow{font-size:11px}
+ .shop-status{font-size:11px;max-width:calc(100% - 172px)}.shop-status span{padding-inline:5px}
+ .interact #target{font:400 10px/1.6 var(--pixel-font);max-width:184px;padding:7px;overflow-wrap:normal}
+ .save-stamp strong{font-size:10px}.save-stamp span{font-size:8px}
+}
+@media (any-pointer:coarse) and (orientation:landscape) and (max-width:680px){
+ .shop-status{font-size:9px;max-width:calc(100% - 150px)}.shop-status span{padding-inline:4px}
+ .title-copy h1{font-size:32px}.eyebrow{font-size:10px}.start{font-size:11px}.audio-setting{font-size:10px}
+}
+@media (any-pointer:coarse) and (orientation:landscape) and (max-height:350px){.title-copy h1{font-size:28px}.eyebrow{font-size:9px}.intro{margin:6px 0}.start{min-height:44px}}
+@media (orientation:landscape) and (max-height:450px){
+ .control-dialog{padding:10px 12px}.control-dialog h2{font-size:14px;padding-bottom:6px}
+ .control-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px;margin:6px 0 8px}
+ .control-fields label>span,.control-fields .handed{font-size:13px}.control-fields output{font-size:10px}
+ .control-dialog .dialog-actions{position:sticky;bottom:-10px;background:#272e29;padding:3px 0;z-index:1}
+}
