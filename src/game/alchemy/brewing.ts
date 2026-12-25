@@ -10,7 +10,16 @@ export interface BrewStats {
   best: number;
 }
 
+export interface MarketState {
+  expanded?: boolean;
+  open: boolean;
+  listings: { stack: Stack; price: number }[];
+  servedDay: number;
+  sales: number;
+}
+
 export interface AlchemyProgress {
+  market?: MarketState;
   purchases?: { day: number; id: string; grade: string; cost: number }[];
   profiles?: Record<string, BrewInput>;
   bag: Slots;
@@ -26,6 +35,8 @@ export interface BrewInput {
   temperature: number;
   mixing: number;
   actions?: ReactionAction[];
+  charges?: Batch[];
+  methods?: Batch['preparation'][];
   method?: Batch['preparation'];
 }
 export interface QualityModifiers {
@@ -96,7 +107,7 @@ export function brew(progress: AlchemyProgress, input: BrewInput): BrewResult {
   if (!consumed) return { ok: false, reason: 'missing' };
   const recipe = findRecipe(base, ingredients);
   const formula = recipe ?? unstable;
-  const reaction = input.actions && simulate(ingredients.map(id => ({ batch: progress.bag.find(stack => stack?.id === id)?.batch ?? neutralBatch, method: input.method ?? 'whole' })), formula.temperature, input.actions);
+  const reaction = input.actions && simulate(ingredients.map((id,i) => ({ batch: input.charges?.[i] ?? progress.bag.find(stack => stack?.id === id)?.batch ?? neutralBatch, method: input.methods?.[i] ?? input.method ?? 'whole' })), formula.temperature, input.actions);
   const quality = reaction?.quality ?? calculateQuality(temperature, mixing, formula);
   const potion: Stack = { id: formula.product, quantity: 1, potion: {
     quality, value: potionValue(itemById.get(formula.product)!.baseValue, quality),
@@ -127,6 +138,6 @@ export function quickBrew(progress: AlchemyProgress, id: string): BrewResult {
   const recipe = recipeById.get(id);
   if (!recipe || !progress.discovered.includes(id)) return { ok: false, reason: 'unknown' };
   const profile = progress.profiles?.[id];
-  if (profile) return brew(progress, profile);
+  if (profile) return brew(progress, { ...profile, charges: undefined });
   return brew(progress, { base: recipe.base, ingredients: recipe.ingredients, temperature: recipe.temperature, mixing: 60 });
 }

@@ -195,3 +195,16 @@
 }
 
 @media (max-height: 400px) { .brew-cauldron { width: min(100%, 84px); } }
+.bench-page {height:100%; overflow:auto; box-sizing:border-box; padding:12px 18px; font:16px/1.45 system-ui,sans-serif; color:#eed9b4}
+.bench-page button,.bench-page summary,.bench-page select {min-height:44px;margin:4px}
+.bench-stock {display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.bench-stock button {display:grid;grid-template-columns:48px 1fr;text-align:left}
+.bench-stock img {width:48px;height:48px;grid-row:span 2}
+.bench-page .brew-cauldron {width:140px;height:100px}
+.bench-page .item-heading img {width:68px;height:68px}
+.inventory-grid {grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}
+.inventory-grid .inventory-slot {height:auto;min-height:86px;padding:4px 4px 12px}
+.inventory-grid .slot-name {font:16px/1.1 system-ui}
+.inventory-grid img {width:40px;height:40px}
+.alchemy-dialog summary {display:list-item;cursor:pointer;min-height:44px;align-content:center}
+.bench-page input {min-height:44px;max-width:100%}

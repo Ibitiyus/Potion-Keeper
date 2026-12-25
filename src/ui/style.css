@@ -493,3 +493,9 @@ kbd {
   .notice { bottom: 12px; width: min(44%, 400px); }
 }
 .shop-status, .notice, .hud-menu, .interact { z-index: 1; }
+#agata {position:absolute;left:8px;top:44px;background:#302720f5;border:1px solid #a47b4e;padding:6px 10px;max-width:min(330px,50%);pointer-events:auto;font:16px/1.2 system-ui;color:#f1ddba}
+#agata p{margin:4px 0}
+#agata button,#restart-guide{min-height:44px;min-width:44px}
+.hud-menu .back {font:16px system-ui}
+.hud-menu .back {width:auto;min-width:44px;min-height:44px;padding:0 6px;aspect-ratio:auto}
+.hud-menu {gap:4px}

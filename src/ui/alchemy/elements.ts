@@ -40,7 +40,8 @@ export function describe(stack: Stack): HTMLElement {
     node('p', 'alchemy-muted', `${rarities[item.rarity]} · ${stack.quantity} шт. · ${stack.potion?.value ?? item.baseValue} зол. за ед.`));
   if (stack.batch) {
     const b = stack.batch;
-    card.append(node('p', '', b.origin),
+    const details=node('details'); details.append(node('summary','','Свойства партии'),node('p','','Чистота показывает количество примесей. Насыщенность определяет запас магии. Стабильность помогает контролировать реакцию. Свежесть влияет на итоговое качество.'));
+    card.append(details);details.append(node('p', '', b.origin),
       node('p', '', `Свежесть ${b.freshness} · Чистота ${b.purity} · Насыщенность ${b.saturation} · Стабильность ${b.stability}`));
   }
   if (stack.potion) {

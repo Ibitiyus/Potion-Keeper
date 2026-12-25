@@ -29,3 +29,18 @@ test('rare stock refreshes next day and rejected purchases preserve balance and 
   assert.equal(purchase(first.progress, first.gold, 2, 'silverleaf', 'rare').gold, 76);
   assert.ok(state.bag.every(slot => slot === null));
 });
+test('workbench consumes only selected chest lots, failed duplicate selection leaves both containers intact', async () => {
+  const {brewAtBench}=await import('../src/game/alchemy/workbench.ts');
+  const state=newAlchemy();
+  const pick=id=>({id,source:'chest',slot:state.chest.findIndex(s=>s?.id===id),method:'whole',batch:state.chest.find(s=>s?.id===id)?.batch});
+  const base=pick('water'), leaf=pick('silverleaf'), resin=pick('amber-resin');
+  state.chest[leaf.slot].quantity=1;
+  const before=structuredClone(state);
+  const input={base:'water',ingredients:[],mixing:50,temperature:55,actions:[{heat:55,stir:50}]};
+  assert.equal(brewAtBench(state,base,[leaf,leaf],input).ok,false);
+  const result=brewAtBench(state,base,[leaf,resin],input);
+  assert.ok(result.ok);
+  assert.equal(result.progress.chest[leaf.slot],null);
+  assert.equal(result.progress.bag[0].id,'healing');
+  assert.deepEqual(state,before);
+});

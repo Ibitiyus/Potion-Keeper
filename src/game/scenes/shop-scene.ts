@@ -1,3 +1,5 @@
+import { guide, task } from '../../ui/guide.ts';
+import { approach } from '../systems/approach.ts';
 import Phaser from 'phaser';
 import { AlchemyPanels } from '../../ui/alchemy/panels.ts';
 import { starterSupplies } from '../alchemy/brewing.ts';
@@ -24,6 +26,9 @@ export class ShopScene extends Phaser.Scene {
   private keeper!: Phaser.Physics.Arcade.Sprite;
   private target?: ShopObject;
   private facing: Facing = 'south';
+  private path: {x:number;y:number}[] = [];
+  private goal?: ShopObject;
+  private lesson?: ReturnType<typeof guide>;
   private active = false;
   private readonly session = new ShopSession(message => this.ui.storageWarning(message));
   private readonly alchemyPanels = new AlchemyPanels(this.session, () => this.keeper);
@@ -115,7 +120,13 @@ export class ShopScene extends Phaser.Scene {
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) audio.update(0, false, 'clear', false, 0);
     });
+    document.querySelector<HTMLButtonElement>('#hud-book')!.onclick=()=>this.ui.openAlchemy(()=>{task('book');this.alchemyPanels.open('grimoire');});
+    document.querySelector<HTMLButtonElement>('#hud-shop')!.onclick=()=>this.ui.openAlchemy(()=>this.alchemyPanels.open('market'));
     this.ui.bindInventory(() => this.alchemyPanels.open('bag'));
+    this.lesson=guide(action=>{
+      this.goal=this.candidates.find(o=>o.action===action);
+      if(this.goal)this.path=approach(this.keeper,this.goal,this.boxes,roomWidth,roomHeight);
+    }, Boolean(position));
     this.ui.ready();
   }
 
@@ -148,7 +159,14 @@ export class ShopScene extends Phaser.Scene {
       }
     }
 
-    const movement = this.active ? this.ui.movement : { x: 0, y: 0 };
+    let movement = this.active ? this.ui.movement : { x: 0, y: 0 };
+    if(movement.x||movement.y||!this.active){this.goal=undefined;this.path=[];}
+    if(this.goal && this.active){
+      const p=this.path[0];
+      if(!p){const g=this.goal;this.goal=undefined;if(nearestInteractive(this.keeper,[g],INTERACTION_RANGE))this.interact(g);}
+      else {const dx=p.x-this.keeper.x,dy=p.y-this.keeper.y,d=Math.hypot(dx,dy);
+        if(d<2)this.path.shift();else {const scale=Math.max(d,PLAYER_SPEED*delta/1000);movement={x:dx/scale,y:dy/scale};}}
+    }
     this.keeper.setVelocity(movement.x * PLAYER_SPEED, movement.y * PLAYER_SPEED);
     this.keeper.setDepth(Math.round(this.keeper.y));
     const moving = movement.x !== 0 || movement.y !== 0;
@@ -165,6 +183,8 @@ export class ShopScene extends Phaser.Scene {
 
     const target = this.active ? nearestInteractive(this.keeper, this.candidates, INTERACTION_RANGE) : undefined;
     this.highlight.clear();
+    const lessonTarget=this.candidates.find(o=>o.action && o.action===this.lesson?.());
+    if(lessonTarget)this.highlight.lineStyle(2,0xe8c48a,.8).strokeEllipse(lessonTarget.x,lessonTarget.y-4,lessonTarget.width+16,16);
     if (target) {
       const box = footprint(target);
       this.highlight.lineStyle(1, 0xe8c48a, .66 + Math.sin(time / 240) * .17);
@@ -186,12 +206,15 @@ export class ShopScene extends Phaser.Scene {
     this.session.audio.effect();
     switch (target.action) {
       case 'alchemy':
+        task('cauldron');
         this.ui.openAlchemy(() => this.alchemyPanels.open('cauldron'));
         break;
+      case 'display':
       case 'trade':
-        this.ui.openAlchemy(() => this.alchemyPanels.open('supplier'));
+        this.ui.openAlchemy(() => this.alchemyPanels.open('market'));
         break;
       case 'book':
+        task('book');
         this.ui.openAlchemy(() => this.alchemyPanels.open('grimoire'));
         break;
       case 'chest':
@@ -202,7 +225,6 @@ export class ShopScene extends Phaser.Scene {
         this.ui.showNotice(target);
         break;
       case 'fire':
-      case 'display':
         this.ui.showNotice(target);
         break;
       case 'rest':

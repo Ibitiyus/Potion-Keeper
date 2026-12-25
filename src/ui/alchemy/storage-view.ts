@@ -58,7 +58,10 @@ export class StorageView {
     }), node('span', 'alchemy-muted', `${occupied}/${slots.length}`));
 
     const grid = node('div', 'inventory-grid');
-    slots.forEach((stack, index) => {
+    const ordered=slots.map((stack,index)=>({stack,index}));
+    if(!this.moving)ordered.sort((a,b)=>(a.stack?.id??'').localeCompare(b.stack?.id??''));
+    ordered.forEach(({stack,index}) => {
+      if (!stack && !this.moving) return;
       const item = stack && itemById.get(stack.id)!;
       if (this.filter !== 'all' && item?.category !== this.filter) return;
       const slot = pressed(button('', () => {
@@ -88,7 +91,7 @@ export class StorageView {
       slot.setAttribute('aria-label', stack ? `${item?.name}, ${stack.quantity} шт., ячейка ${index + 1}`
         : `Пустая ячейка ${index + 1}`);
       if (item && stack) {
-        slot.append(sprite(item.icon), node('span', 'slot-count', String(stack.quantity)));
+        slot.append(sprite(item.icon), node('span','slot-name',item.name), node('span', 'slot-count', String(stack.quantity)));
       }
       grid.append(slot);
     });
@@ -116,12 +119,13 @@ export class StorageView {
         amount.setAttribute('aria-label', 'Количество для разделения или переноса');
         amount.addEventListener('input', () => { this.amount = amount.valueAsNumber; });
         if (stack.quantity > 1) actions.append(amount);
-        actions.append(button('Переместить', () => {
+        const more=node('details'); more.append(node('summary','','Дополнительные действия'));actions.append(more);
+        more.append(button('Переместить', () => {
           this.filter = 'all';
           this.moving = 'move';
           update();
         }));
-        if (stack.quantity > 1) actions.append(button('Разделить', () => {
+        if (stack.quantity > 1) more.append(button('Разделить', () => {
           if (!Number.isInteger(this.amount) || this.amount < 1 || this.amount >= stack.quantity) {
             status('Введите число меньше размера стака.');
             return;
@@ -131,7 +135,7 @@ export class StorageView {
           update();
         }));
         if (chestAccess) {
-          const label = other === 'bag' ? 'В инвентарь' : 'В сундук';
+          const label = other === 'bag' ? 'Взять' : 'Убрать в сундук';
           const transfer = (quantity: number) => {
             const result = transferStack(slots, progress[other], selected, quantity);
             if (!result) {
@@ -141,8 +145,9 @@ export class StorageView {
             this.cancelSelection();
             commit(progress, { ...progress, [this.container]: result[0], [other]: result[1] }, 'Предметы перенесены.');
           };
-          actions.append(button(label, () => transfer(this.amount)));
-          if (stack.quantity > 1) actions.append(button(`${label} весь стак`, () => transfer(stack.quantity)));
+          if (stack.quantity > 1) actions.append(button('1', () => { this.amount = 1; amount.value = '1'; }), button('Максимум', () => { this.amount = stack.quantity; amount.value = String(this.amount); }));
+          actions.append(button(label, () => transfer(this.amount), 'alchemy-primary'));
+
         }
         detail.append(actions);
       }

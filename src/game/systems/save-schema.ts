@@ -38,6 +38,13 @@ function validAlchemy(value: unknown): value is AlchemyProgress {
   if (!record(value) || !validSlots(value.bag, BAG_SIZE) || !validSlots(value.chest, CHEST_SIZE)
     || !Array.isArray(value.discovered) || new Set(value.discovered).size !== value.discovered.length
     || ![...value.discovered].every(id => recipeById.has(id)) || !record(value.properties) || !record(value.stats)) return false;
+  if (value.market !== undefined) {
+    const m=value.market;
+    if (!record(m) || typeof m.open!=='boolean' || (m.expanded!==undefined && typeof m.expanded!=='boolean')
+      || !integer(m.servedDay,0) || !integer(m.sales,0) || !Array.isArray(m.listings)
+      || m.listings.length>(m.expanded?12:6) || !m.listings.every(row=>record(row) && validStack(row.stack)
+        && row.stack.potion && integer(row.price,0))) return false;
+  }
   return Object.entries(value.properties).every(([id, list]) => {
     const hidden = itemById.get(id)?.traits.hidden;
     return Boolean(hidden && Array.isArray(list) && [...list].every(property => hidden.includes(property)));

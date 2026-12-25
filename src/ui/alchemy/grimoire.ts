@@ -1,4 +1,3 @@
-import { calculateQuality } from '../../game/alchemy/brewing.ts';
 import type { AlchemyProgress } from '../../game/alchemy/brewing.ts';
 import { effectById, itemById, items, recipes } from '../../game/alchemy/catalog.ts';
 import type { Recipe } from '../../game/alchemy/catalog.ts';
@@ -56,12 +55,12 @@ export class Grimoire {
       const heading = node('div', 'item-heading');
       heading.append(sprite(item.icon), node('h3', '', item.name));
       const parts = recipe.ingredients.map(id => itemById.get(id)!.name).join(' + ');
-      const quickQuality = calculateQuality(recipe.temperature, 60, recipe);
+
       card.append(heading, node('p', '', `${parts} · ${itemById.get(recipe.base)!.name}`),
         node('p', '', `${recipe.temperature}° · базовая цена ${item.baseValue} зол.`),
         node('p', 'alchemy-muted', `Приготовлено ${stat?.count ?? 0} · лучший результат ${stat?.best ?? 0}/100`));
       const buttons = node('div', 'alchemy-toolbar');
-      const automatic = button(`Сварить быстро · ${quickQuality}`, () => quick(recipe), 'alchemy-primary');
+      const automatic = button('Сварить быстро', () => quick(recipe), 'alchemy-primary');
       const bag = progress.bag;
       const enough = countItem(bag, recipe.base) > 0 && recipe.ingredients.every(id =>
         countItem(bag, id) >= recipe.ingredients.filter(part => part === id).length);
@@ -74,6 +73,7 @@ export class Grimoire {
   }
 
   private properties(pages: HTMLElement, progress: AlchemyProgress): void {
+    pages.append(node('p','grimoire-card','Однородность показывает, насколько хорошо смешались компоненты. Токсичность растёт при перегреве.'));
     const known = new Set(items.flatMap(item => [...(item.traits.known ?? []), ...(progress.properties[item.id] ?? [])]));
     for (const recipe of recipes) {
       if (progress.discovered.includes(recipe.id)) known.add(recipe.effect.id);
