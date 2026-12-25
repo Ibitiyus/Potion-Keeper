@@ -18,7 +18,7 @@ test('interaction chooses the nearest labeled footprint and includes the range b
   const desk = shop.objects.find((object) => object.id === 'desk');
   const decorative = { ...desk, x: desk.x - 20, label: undefined };
   const closer = { ...desk, id: 'other', y: desk.y + 10 };
-  const edge = { x: desk.x - desk.width / 2, y: desk.y + INTERACTION_RANGE };
+  const edge = { x: desk.x - desk.width / 2, y: desk.y + desk.radius };
   assert.equal(nearestInteractive(edge, [decorative, desk], INTERACTION_RANGE), desk);
   assert.equal(nearestInteractive(edge, [desk, closer], INTERACTION_RANGE), closer);
   assert.equal(nearestInteractive({ ...edge, y: edge.y + 1 }, [desk], INTERACTION_RANGE), undefined);
@@ -29,7 +29,7 @@ test('shop data has unique props and a spawn clear of colliders', () => {
   const { columns, rows, spawn, walls, objects } = shop;
   const ids = new Set(objects.map(({ id }) => id));
   assert.equal(ids.size, objects.length);
-  const known = new Set(['shelf', 'desk', 'cauldron', 'counter', 'crate', 'plant']);
+  const known = new Set(['shelf', 'desk', 'cauldron', 'counter', 'crate', 'plant', 'books', 'hearth', 'bed', 'door']);
   for (const object of objects) {
     assert.ok(known.has(object.kind));
     assert.equal(Boolean(object.label), Boolean(object.text));

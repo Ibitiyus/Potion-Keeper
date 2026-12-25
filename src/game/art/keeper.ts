@@ -4,11 +4,11 @@ import type { Paint } from './pixels.ts';
 
 export type Facing = 'south' | 'north' | 'east' | 'west';
 
-function keeper(r: Paint, facing: Facing, step: number): void {
+function keeper(r: Paint, facing: Facing, step: number, breathing = false): void {
   const forward = facing === 'south';
   const side = facing === 'east' || facing === 'west';
   const shift = side ? 3 : 0;
-  const bob = step ? 1 : 0;
+  const bob = step || breathing ? 1 : 0;
 
   r('#2b2428', 4, 31, 22, 4);
   r('#292631', 8, 26, 14, 7);
@@ -45,6 +45,7 @@ function keeper(r: Paint, facing: Facing, step: number): void {
 
 export function makeKeeper(textures: Phaser.Textures.TextureManager): void {
   for (const facing of ['south', 'north', 'east'] as const) {
+    texture(textures, `keeper-${facing}-idle`, 30, 36, r => keeper(r, facing, 0, true));
     for (const step of [-1, 0, 1]) {
       texture(textures, `keeper-${facing}-${step}`, 30, 36, (r) => keeper(r, facing, step));
     }

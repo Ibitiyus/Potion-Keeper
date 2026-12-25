@@ -1,0 +1,13 @@
+.debug-panel {
+  position: absolute;
+  top: 51px;
+  left: 3%;
+  z-index: 4;
+  font: 12px system-ui, sans-serif;
+  background: #171d24;
+  border: 1px solid #a47b4e;
+  padding: 5px;
+  max-height: 70%;
+  overflow: auto;
+}
+.debug-panel > :not(summary) { display: block; margin-top: 4px; }

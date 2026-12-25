@@ -10,6 +10,12 @@ function element<T extends HTMLElement>(id: string): T {
 }
 
 export class GameInterface {
+  private readonly dialog = element<HTMLDialogElement>('shop-dialog');
+  private readonly confirm = element<HTMLButtonElement>('dialog-confirm');
+  private readonly clock = element('clock');
+  private readonly weather = element('weather');
+  private readonly gold = element('gold');
+  private readonly saveStatus = element('save-status');
   private readonly title = element('title-screen');
   private readonly hud = element('hud');
   private readonly start = element<HTMLButtonElement>('start');
@@ -28,6 +34,8 @@ export class GameInterface {
   private playing = false;
 
   constructor() {
+    this.dialog.addEventListener('close', this.resetInput);
+    this.dialog.addEventListener('cancel', this.resetInput);
     this.start.addEventListener('click', () => this.setPlaying(true));
     element('back').addEventListener('click', () => this.setPlaying(false));
     // A second touch can release here without generating a compatibility click.
@@ -44,7 +52,7 @@ export class GameInterface {
   }
 
   get active(): boolean {
-    return this.playing && !this.orientation.matches && !document.hidden;
+    return this.playing && !this.orientation.matches && !document.hidden && document.hasFocus() && !this.dialog.open;
   }
 
   get movement() {
@@ -65,7 +73,7 @@ export class GameInterface {
   }
 
   setTarget(target?: ShopObject): void {
-    this.targetText.textContent = target?.label ?? 'Осмотреть';
+    this.targetText.textContent = target?.verb ?? target?.label ?? 'Осмотреть';
     this.actionButton.classList.toggle('is-ready', Boolean(target));
   }
 
@@ -75,6 +83,46 @@ export class GameInterface {
     this.noticeText.textContent = target?.text ?? 'Подойдите ближе к предмету.';
     this.notice.hidden = false;
     this.noticeTimer = window.setTimeout(() => { this.notice.hidden = true; }, 3900);
+  }
+
+  bindAudio(unlock: () => void, volume: (value: number) => void, initial: number): void {
+    this.start.addEventListener('click', unlock);
+    const label = document.createElement('label');
+    label.textContent = 'Громкость ';
+    const slider = document.createElement('input');
+    slider.type = 'range';
+    slider.min = '0';
+    slider.max = '1';
+    slider.step = '0.05';
+    slider.value = String(initial);
+    slider.addEventListener('input', () => volume(slider.valueAsNumber));
+    label.append(slider);
+    this.title.querySelector('.title-copy')?.append(label);
+    label.className = 'audio-setting';
+  }
+
+  updateStatus(clock: string, weather: string, gold: number): void {
+    if (this.clock.textContent !== clock) this.clock.textContent = clock;
+    if (this.weather.textContent !== weather) this.weather.textContent = weather;
+    const amount = `${gold} зол.`;
+    if (this.gold.textContent !== amount) this.gold.textContent = amount;
+  }
+
+  openObject(target: ShopObject, rest?: () => void): void {
+    this.resetInput();
+    element('dialog-title').textContent = target.label ?? '';
+    element('dialog-text').textContent = target.text ?? '';
+    this.confirm.hidden = !rest;
+    this.confirm.onclick = () => {
+      rest?.();
+      this.dialog.close();
+    };
+    this.dialog.showModal();
+  }
+
+  storageWarning(message: string): void {
+    this.saveStatus.textContent = message;
+    this.saveStatus.hidden = !message;
   }
 
   private setPlaying(playing: boolean): void {
@@ -91,6 +139,7 @@ export class GameInterface {
   }
 
   private readonly updateOrientation = (): void => {
+    if (this.orientation.matches) this.dialog.close();
     this.rotate.hidden = !this.orientation.matches;
     this.game.inert = this.orientation.matches;
     this.resetInput();

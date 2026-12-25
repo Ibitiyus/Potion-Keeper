@@ -10,13 +10,17 @@ export interface Size {
 
 export type Box = Point & Size;
 
-export type PropKind = 'shelf' | 'desk' | 'cauldron' | 'counter' | 'crate' | 'plant';
+export type PropKind = 'shelf' | 'desk' | 'cauldron' | 'counter' | 'crate' | 'plant' | 'books' | 'hearth' | 'bed' | 'door';
+export type Action = 'alchemy' | 'trade' | 'chest' | 'book' | 'rest' | 'exit' | 'display' | 'fire' | 'cat';
 
 export interface ShopObject extends Box {
   id: string;
   kind: PropKind;
   label?: string;
   text?: string;
+  action?: Action;
+  verb?: string;
+  radius?: number;
 }
 
 export interface ShopLayout {
@@ -24,6 +28,8 @@ export interface ShopLayout {
   rows: number;
   spawn: Point;
   walls: Box[];
+  windows: number[];
+  catRoute: Point[];
   objects: ShopObject[];
 }
 
@@ -37,16 +43,20 @@ export function nearestInteractive(
   point: Point, objects: readonly ShopObject[], range: number,
 ): ShopObject | undefined {
   let nearest: ShopObject | undefined;
-  let best = range;
+  let best = Infinity;
 
   for (const object of objects) {
     if (!object.label || !object.text) continue;
     const dx = Math.max(0, Math.abs(point.x - object.x) - object.width / 2);
     const dy = Math.max(0, object.y - object.height - point.y, point.y - object.y);
     const distance = Math.hypot(dx, dy);
-    if (distance > best || (distance === best && nearest)) continue;
+    if (distance > (object.radius ?? range) || distance > best || (distance === best && nearest)) continue;
     best = distance;
     nearest = object;
   }
   return nearest;
+}
+
+export function footprint({ x, y, width, height }: Box): Box {
+  return { x: x - width / 2, y: y - height, width, height };
 }

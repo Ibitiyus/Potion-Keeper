@@ -100,7 +100,7 @@ function plant(r: Paint): void {
 }
 
 export function makeFurniture(textures: Phaser.Textures.TextureManager): void {
-  const designs: Record<PropKind, [number, number, (r: Paint) => void]> = {
+  const designs: Record<Extract<PropKind, 'shelf' | 'desk' | 'counter' | 'cauldron' | 'crate' | 'plant'>, [number, number, (r: Paint) => void]> = {
     shelf: [98, 82, shelf],
     desk: [118, 62, (r) => table(r, false)],
     counter: [118, 62, (r) => table(r, true)],

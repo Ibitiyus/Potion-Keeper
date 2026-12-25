@@ -30,6 +30,7 @@
 
         <div id="hud" class="hud" hidden>
           <div class="location"><i aria-hidden="true"></i> Алхимическая лавка</div>
+          <div class="shop-status"><span id="clock"></span><span id="weather"></span><span id="gold"></span></div>
           <button type="button" class="back" id="back" aria-label="Вернуться на стартовый экран">‹ <span>Меню</span></button>
           <div id="joystick" class="joystick" aria-label="Сенсорный джойстик">
             <div class="joystick-cross"></div>
@@ -43,6 +44,15 @@
             <kbd aria-hidden="true">E</kbd><span id="target">Осмотреть</span>
           </button>
         </div>
+        <dialog id="shop-dialog" class="shop-dialog" aria-labelledby="dialog-title">
+          <h2 id="dialog-title"></h2>
+          <p id="dialog-text"></p>
+          <div class="dialog-actions">
+            <button type="button" id="dialog-confirm" hidden>Спать до утра</button>
+            <form method="dialog"><button autofocus>Закрыть</button></form>
+          </div>
+        </dialog>
+        <p id="save-status" class="save-status" role="status" hidden></p>
       </section>
 
       <footer class="footer">
