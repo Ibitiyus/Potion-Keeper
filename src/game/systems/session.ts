@@ -8,7 +8,7 @@ import type { Point } from '../model.ts';
 export class ShopSession {
   readonly clock = new GameClock();
   readonly audio = new ShopAudio();
-  gold = 0;
+  gold = 100;
   alchemy = newAlchemy();
   private writes = Promise.resolve();
   objects: Record<string, number> = Object.create(null);
@@ -57,12 +57,13 @@ export class ShopSession {
     });
   }
 
-  commitAlchemy(previous: AlchemyProgress, next: AlchemyProgress, position: Point): Promise<boolean> {
+  commitAlchemy(previous: AlchemyProgress, next: AlchemyProgress, position: Point, balance = this.gold): Promise<boolean> {
     const point = { x: position.x, y: position.y };
     return this.enqueue(async () => {
       if (this.protectedSave || this.alchemy !== previous) return false;
       try {
-        await this.persist(point, next);
+        await this.persist(point, next, balance);
+        this.gold = balance;
         this.alchemy = next;
         return true;
       } catch (error) {
@@ -72,10 +73,10 @@ export class ShopSession {
     });
   }
 
-  private persist(position: Point, alchemy: AlchemyProgress): Promise<void> {
+  private persist(position: Point, alchemy: AlchemyProgress, balance = this.gold): Promise<void> {
     return this.saves.write({
-      version: 2, day: this.clock.day, minute: this.clock.minute, position,
-      gold: this.gold, volume: this.audio.volume, objects: { ...this.objects }, alchemy,
+      version: 3, day: this.clock.day, minute: this.clock.minute, position,
+      gold: balance, volume: this.audio.volume, objects: { ...this.objects }, alchemy,
     });
   }
 

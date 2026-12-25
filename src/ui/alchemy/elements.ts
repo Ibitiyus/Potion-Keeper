@@ -38,6 +38,11 @@ export function describe(stack: Stack): HTMLElement {
   heading.append(sprite(item.icon), node('strong', '', item.name));
   card.append(heading, node('p', '', item.description),
     node('p', 'alchemy-muted', `${rarities[item.rarity]} · ${stack.quantity} шт. · ${stack.potion?.value ?? item.baseValue} зол. за ед.`));
+  if (stack.batch) {
+    const b = stack.batch;
+    card.append(node('p', '', b.origin),
+      node('p', '', `Свежесть ${b.freshness} · Чистота ${b.purity} · Насыщенность ${b.saturation} · Стабильность ${b.stability}`));
+  }
   if (stack.potion) {
     const { quality, effect } = stack.potion;
     card.append(node('p', '', `${qualityLabel(quality)} качество · ${quality}/100`));

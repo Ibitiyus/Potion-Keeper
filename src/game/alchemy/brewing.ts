@@ -1,3 +1,5 @@
+import { simulate, type ReactionAction } from './reaction.ts';
+import { neutralBatch, type Batch } from './batches.ts';
 import { integer, itemById, recipeByCombination, recipeById, recipeKey } from './catalog.ts';
 import type { EffectStrength, Recipe } from './catalog.ts';
 import { addItems, BAG_SIZE, CHEST_SIZE, emptySlots, removeItems } from './inventory.ts';
@@ -9,6 +11,8 @@ export interface BrewStats {
 }
 
 export interface AlchemyProgress {
+  purchases?: { day: number; id: string; grade: string; cost: number }[];
+  profiles?: Record<string, BrewInput>;
   bag: Slots;
   chest: Slots;
   discovered: string[];
@@ -21,6 +25,8 @@ export interface BrewInput {
   ingredients: readonly string[];
   temperature: number;
   mixing: number;
+  actions?: ReactionAction[];
+  method?: Batch['preparation'];
 }
 export interface QualityModifiers {
   skill?: number;
@@ -90,7 +96,8 @@ export function brew(progress: AlchemyProgress, input: BrewInput): BrewResult {
   if (!consumed) return { ok: false, reason: 'missing' };
   const recipe = findRecipe(base, ingredients);
   const formula = recipe ?? unstable;
-  const quality = calculateQuality(temperature, mixing, formula);
+  const reaction = input.actions && simulate(ingredients.map(id => ({ batch: progress.bag.find(stack => stack?.id === id)?.batch ?? neutralBatch, method: input.method ?? 'whole' })), formula.temperature, input.actions);
+  const quality = reaction?.quality ?? calculateQuality(temperature, mixing, formula);
   const potion: Stack = { id: formula.product, quantity: 1, potion: {
     quality, value: potionValue(itemById.get(formula.product)!.baseValue, quality),
     effect: effectStrength(formula.effect, quality),
@@ -111,6 +118,7 @@ export function brew(progress: AlchemyProgress, input: BrewInput): BrewResult {
   }
   return { ok: true, potion, discovered, progress: {
     ...progress, bag, stats, properties,
+    ...(recipe && reaction && quality >= (previous?.best ?? 0) ? { profiles: { ...progress.profiles, [recipe.id]: structuredClone(input) } } : {}),
     discovered: discovered && recipe ? [...progress.discovered, recipe.id] : progress.discovered,
   } };
 }
@@ -118,5 +126,7 @@ export function brew(progress: AlchemyProgress, input: BrewInput): BrewResult {
 export function quickBrew(progress: AlchemyProgress, id: string): BrewResult {
   const recipe = recipeById.get(id);
   if (!recipe || !progress.discovered.includes(id)) return { ok: false, reason: 'unknown' };
+  const profile = progress.profiles?.[id];
+  if (profile) return brew(progress, profile);
   return brew(progress, { base: recipe.base, ingredients: recipe.ingredients, temperature: recipe.temperature, mixing: 60 });
 }

@@ -1,3 +1,4 @@
+import { neutralBatch, sameBatch, validBatch, type Batch } from './batches.ts';
 import { integer, itemById, record } from './catalog.ts';
 import type { EffectStrength } from './catalog.ts';
 
@@ -14,6 +15,7 @@ export interface Stack {
   id: string;
   quantity: number;
   potion?: PotionStats;
+  batch?: Batch;
 }
 
 export type Slots = (Stack | null)[];
@@ -22,6 +24,7 @@ export function validStack(value: unknown): value is Stack {
   if (!record(value) || typeof value.id !== 'string') return false;
   const item = itemById.get(value.id);
   if (!item || !integer(value.quantity, 1, item.maxStack)) return false;
+  if (value.batch !== undefined && (item.category !== 'ingredient' || !validBatch(value.batch))) return false;
   if (item.category !== 'potion') return value.potion === undefined;
   const potion = value.potion;
   return record(potion) && integer(potion.quality, 0, 100) && integer(potion.value, 0)
@@ -32,7 +35,7 @@ export function validStack(value: unknown): value is Stack {
 export function stackMatches(a: Stack, b: Stack): boolean {
   const x = a.potion;
   const y = b.potion;
-  return a.id === b.id && (!x || !y ? x === y : x.quality === y.quality && x.value === y.value
+  return a.id === b.id && sameBatch(a.batch, b.batch) && (!x || !y ? x === y : x.quality === y.quality && x.value === y.value
     && x.effect.id === y.effect.id && x.effect.power === y.effect.power && x.effect.seconds === y.effect.seconds);
 }
 
@@ -45,6 +48,7 @@ export function countItem(slots: Slots, id: string): number {
 export function addItems(slots: Slots, stack: Stack): Slots | undefined {
   const limit = itemById.get(stack.id)?.maxStack;
   if (!limit || !integer(stack.quantity, 1) || !validStack({ ...stack, quantity: 1 })) return;
+  if (itemById.get(stack.id)?.category === 'ingredient' && !stack.batch) stack = { ...stack, batch: { ...neutralBatch } };
   let remaining = stack.quantity;
   const next = slots.slice();
   for (let index = 0; index < next.length && remaining; index++) {

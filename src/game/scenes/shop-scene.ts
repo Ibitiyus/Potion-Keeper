@@ -188,6 +188,9 @@ export class ShopScene extends Phaser.Scene {
       case 'alchemy':
         this.ui.openAlchemy(() => this.alchemyPanels.open('cauldron'));
         break;
+      case 'trade':
+        this.ui.openAlchemy(() => this.alchemyPanels.open('supplier'));
+        break;
       case 'book':
         this.ui.openAlchemy(() => this.alchemyPanels.open('grimoire'));
         break;

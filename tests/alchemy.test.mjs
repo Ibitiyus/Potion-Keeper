@@ -127,7 +127,7 @@ test('v1 save migration preserves world and provisions the chest; a v2 reload ca
     gold: 70, volume: .4, objects: { bed: 6 } };
   const migrated = migrateSave(legacy);
   const { alchemy, revision, ...world } = migrated;
-  assert.deepEqual(world, { ...legacy, version: 2 });
+  assert.deepEqual(world, { ...legacy, version: 3 });
   assert.equal(revision, 0);
   assert.equal(alchemy.bag.length, 24);
   assert.equal(countItem(alchemy.chest, 'water'), 24);
@@ -144,5 +144,19 @@ test('v2 snapshots preserve brewed variants, recipe history, and property discov
   assert.ok(result.ok);
   const snapshot = { version: 2, revision: 4, day: 1, minute: 480, position: { x: 386, y: 244 },
     gold: 0, volume: .6, objects: {}, alchemy: result.progress };
-  assert.deepEqual(migrateSave(JSON.parse(JSON.stringify(snapshot))), snapshot);
+  assert.deepEqual(migrateSave(JSON.parse(JSON.stringify(snapshot))), { ...snapshot, version: 3 });
+});
+
+test('legacy ingredient stacks migrate without losing quantity and different purity stays separate', () => {
+  const state = newAlchemy();
+  state.bag[0] = { id: 'silverleaf', quantity: 3 };
+  const save = migrateSave({ version: 2, revision: 9, day: 2, minute: 500,
+    position: { x: 200, y: 180 }, gold: 0, volume: .5, objects: {}, alchemy: state });
+  const stack = save.alchemy.bag[0];
+  assert.equal(stack.batch.purity, 50);
+  assert.equal(save.gold, 0);
+  const added = addItems(save.alchemy.bag, { ...stack, batch: { ...stack.batch, purity: 90 } });
+  assert.equal(added[0].quantity, 3);
+  assert.equal(added[1].quantity, 3);
+  assert.equal(addItems(added, { ...stack, batch: { ...stack.batch, stability: 101 } }), undefined);
 });

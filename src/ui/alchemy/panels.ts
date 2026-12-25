@@ -1,3 +1,4 @@
+import { priceOf, purchase, supplyIds, type Grade } from '../../game/systems/supplier.ts';
 import { brew, quickBrew, qualityLabel } from '../../game/alchemy/brewing.ts';
 import type { AlchemyProgress, BrewResult } from '../../game/alchemy/brewing.ts';
 import { itemById } from '../../game/alchemy/catalog.ts';
@@ -6,12 +7,12 @@ import type { Point } from '../../game/model.ts';
 import { BrewView } from './brew-view.ts';
 import { Grimoire } from './grimoire.ts';
 import { StorageView } from './storage-view.ts';
-import { button, pressed } from './elements.ts';
+import { button, pressed, node } from './elements.ts';
 import './panels.css';
 
-type Panel = 'bag' | 'chest' | 'cauldron' | 'grimoire';
+type Panel = 'supplier' | 'bag' | 'chest' | 'cauldron' | 'grimoire';
 const labels: Record<Panel, string> = {
-  bag: 'Инвентарь', chest: 'Сундук ингредиентов', cauldron: 'Алхимический котёл', grimoire: 'Гримуар',
+  supplier: 'Закупки у Агаты', bag: 'Инвентарь', chest: 'Сундук ингредиентов', cauldron: 'Алхимический котёл', grimoire: 'Гримуар',
 };
 const errors = {
   invalid: 'Выберите основу и от двух до четырёх ингредиентов.',
@@ -42,7 +43,7 @@ export class AlchemyPanels {
   open(panel: Panel): void {
     if (this.busy || this.dialog.open) return;
     this.panel = panel;
-    this.tabs = panel === 'chest' ? ['chest'] : panel === 'bag' ? ['bag'] : ['cauldron', 'grimoire', 'bag'];
+    this.tabs = panel === 'supplier' ? ['supplier'] : panel === 'chest' ? ['chest'] : panel === 'bag' ? ['bag'] : ['cauldron', 'grimoire', 'bag'];
     this.storage.reset(panel === 'chest');
     this.cauldron.reset();
     this.status('');
@@ -64,7 +65,25 @@ export class AlchemyPanels {
     const top = this.content.scrollTop;
     const columns = ['.brew-shelf', '.brew-center', '.brew-parameters'];
     const offsets = columns.map(selector => this.content.querySelector(selector)?.scrollTop ?? 0);
-    if (this.panel === 'cauldron') {
+    if (this.panel === 'supplier') {
+      const shop = node('section', 'storage-detail');
+      shop.append(node('h3', '', `Баланс · ${this.session.gold} зол.`));
+      for (const id of supplyIds) {
+        const row = node('div', 'alchemy-toolbar');
+        row.append(node('strong', '', itemById.get(id)!.name));
+        for (const grade of ['common','fine','rare'] as Grade[]) {
+          if (id === 'water' && grade !== 'common') continue;
+          const name = { common: 'Обычная', fine: 'Отборная', rare: 'Редкая' }[grade];
+          row.append(button(`${name} · ${priceOf(id, grade)} зол.`, () => {
+            const result = purchase(alchemy, this.session.gold, this.session.clock.day, id, grade);
+            if (!result) return this.status('Недостаточно золота, места или запас партии исчерпан.');
+            void this.commit(alchemy, result.progress, 'Покупка в инвентаре.', undefined, result.gold);
+          }));
+        }
+        shop.append(row);
+      }
+      this.content.replaceChildren(shop);
+    } else if (this.panel === 'cauldron') {
       this.content.replaceChildren(this.cauldron.render(alchemy, this.render, input => {
         if (!this.busy) void this.finish(alchemy, brew(alchemy, input));
       }));
@@ -110,7 +129,7 @@ export class AlchemyPanels {
     });
   }
 
-  private async commit(previous: AlchemyProgress, next: AlchemyProgress, success: string, done?: () => void): Promise<void> {
+  private async commit(previous: AlchemyProgress, next: AlchemyProgress, success: string, done?: () => void, balance = this.session.gold): Promise<void> {
     if (this.busy) return;
     this.busy = true;
     this.content.inert = true;
@@ -118,7 +137,7 @@ export class AlchemyPanels {
     this.close.disabled = true;
     this.status('Сохранение…');
     try {
-      if (await this.session.commitAlchemy(previous, next, this.position())) {
+      if (await this.session.commitAlchemy(previous, next, this.position(), balance)) {
         done?.();
         this.status(success);
       } else {

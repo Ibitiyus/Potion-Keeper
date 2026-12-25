@@ -1,3 +1,4 @@
+import { neutralBatch } from '../alchemy/batches.ts';
 import { newAlchemy } from '../alchemy/brewing.ts';
 import type { AlchemyProgress } from '../alchemy/brewing.ts';
 import { integer, itemById, record, recipeById } from '../alchemy/catalog.ts';
@@ -15,7 +16,7 @@ interface WorldSave {
 
 export interface LegacySave extends WorldSave { version: 1 }
 export interface Save extends WorldSave {
-  version: 2;
+  version: 3;
   revision: number;
   alchemy: AlchemyProgress;
 }
@@ -44,13 +45,19 @@ function validAlchemy(value: unknown): value is AlchemyProgress {
     itemById.get(id)?.category === 'potion' && record(stats) && integer(stats.count, 1) && integer(stats.best, 0, 100));
 }
 
-export function validSave(value: unknown): value is Save | LegacySave {
+export function validSave(value: unknown): value is Save | LegacySave | (Omit<Save, 'version'> & { version: 2 }) {
   if (!record(value) || !validWorld(value)) return false;
-  return value.version === 1 || (value.version === 2 && integer(value.revision, 1) && validAlchemy(value.alchemy));
+  return value.version === 1 || ((value.version === 2 || value.version === 3) && integer(value.revision, 1) && validAlchemy(value.alchemy));
 }
 
 export function migrateSave(value: unknown): Save | undefined {
   if (value === undefined) return;
   if (!validSave(value)) throw new Error('Сохранение повреждено или имеет неизвестную версию');
-  return value.version === 1 ? { ...value, version: 2, revision: 0, alchemy: newAlchemy() } : value;
+  if (value.version === 1) return { ...value, version: 3, revision: 0, alchemy: newAlchemy() };
+  if (value.version === 3) return value;
+  const migrateSlots = (slots: AlchemyProgress['bag']) => slots.map(stack =>
+    stack && itemById.get(stack.id)?.category === 'ingredient' && !stack.batch
+      ? { ...stack, batch: { ...neutralBatch } } : stack);
+  return { ...value, version: 3, alchemy: { ...value.alchemy,
+    bag: migrateSlots(value.alchemy.bag), chest: migrateSlots(value.alchemy.chest) } };
 }

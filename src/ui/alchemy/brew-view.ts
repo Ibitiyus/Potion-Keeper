@@ -1,3 +1,5 @@
+import { simulate, stages, type ReactionAction } from '../../game/alchemy/reaction.ts';
+import { preparations, neutralBatch, type Batch } from '../../game/alchemy/batches.ts';
 import { findRecipe } from '../../game/alchemy/brewing.ts';
 import type { AlchemyProgress, BrewInput } from '../../game/alchemy/brewing.ts';
 import { itemById } from '../../game/alchemy/catalog.ts';
@@ -14,9 +16,12 @@ export class BrewView {
   private ingredients: string[] = [];
   private temperature = 50;
   private mixing = 0;
+  private actions: ReactionAction[] = [];
+  private method: Batch['preparation'] = 'whole';
   result?: Stack;
 
   reset(recipe?: Recipe): void {
+    this.actions = [];
     this.base = recipe?.base ?? '';
     this.ingredients = recipe ? [...recipe.ingredients] : [];
     this.temperature = recipe?.temperature ?? 50;
@@ -122,6 +127,22 @@ export class BrewView {
       this.temperature = slider.valueAsNumber;
       updateProcess();
     });
+    const method = node('select');
+    method.setAttribute('aria-label', 'Обработка компонентов');
+    preparations.forEach((value, i) => method.add(new Option(['Целиком','Измельчить','Нарезать','Высушить','Экстракция'][i], value)));
+    method.value = this.method;
+    method.disabled = this.actions.length > 0;
+    method.onchange = () => { this.method = preparations[method.selectedIndex]; };
+    const reaction = simulate(this.ingredients.map(id => ({ batch: progress.bag.find(s => s?.id === id)?.batch ?? neutralBatch,
+      method: this.method })), findRecipe(this.base, this.ingredients)?.temperature ?? 55, this.actions);
+    const advance = button('Наблюдать реакцию', () => {
+      this.actions.push({ heat: this.temperature, stir: this.mixing });
+      render();
+    });
+    advance.disabled = !this.base || this.ingredients.length < 2 || reaction.stage >= 4;
+    parameters.append(method, node('p', '', stages[reaction.stage] ?? 'Реакция завершена'),
+      node('p', '', reaction.toxicity > 15 ? 'Над котлом темнеет дым.' : reaction.temperature < reaction.target - 9 ? 'Смесь остывает. Усильте нагрев.' : reaction.temperature > reaction.target + 9 ? 'Крупные пузыри. Убавьте нагрев.' : 'Жидкость светится ровно.'));
+    actions.append(advance, button('Остановить мешалку', () => { this.mixing = 0; updateProcess(); }));
     const stir = button('Перемешать', () => {
       this.mixing = Math.min(100, this.mixing + 20);
       updateProcess();
@@ -129,11 +150,11 @@ export class BrewView {
     });
     stir.disabled = !this.base || !this.ingredients.length;
     const finish = button('Сварить', () => brew({
-      base: this.base, ingredients: [...this.ingredients], temperature: this.temperature, mixing: this.mixing,
+      actions: [...this.actions], method: this.method, base: this.base, ingredients: [...this.ingredients], temperature: this.temperature, mixing: this.mixing,
     }), 'alchemy-primary');
     finish.setAttribute('aria-label', 'Сварить зелье');
     const enough = this.ingredients.every(id => countItem(progress.bag, id) >= this.ingredients.filter(other => other === id).length);
-    finish.disabled = !this.base || countItem(progress.bag, this.base) < 1 || this.ingredients.length < 2 || !enough;
+    finish.disabled = !this.actions.length || !this.base || countItem(progress.bag, this.base) < 1 || this.ingredients.length < 2 || !enough;
     parameters.append(baseLabel, heat);
     actions.append(mixingLabel, stir, finish);
     settings.append(parameters, actions);
