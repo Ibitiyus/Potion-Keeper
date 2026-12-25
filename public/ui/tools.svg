@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 24" shape-rendering="crispEdges">
+<!-- whole sprig -->
+<g><path fill="#223331" d="M5 18h2v-4h2V9h3V5h4V2h4v6h-3v5h-4v4h-3v5H5z"/><path fill="#8db78b" d="M12 9h3V6h3V4h1v5h-3v4h-4v3H9v3H7v-4h3z"/><path fill="#d5cd86" d="M11 13h2v2h-2zM15 7h2v2h-2z"/></g>
+<!-- mortar -->
+<g transform="translate(24)"><path fill="#202327" d="M4 11h16v8h-3v3H7v-3H4zM12 2h5v3h-2v9h-4V5h1z"/><path fill="#82908b" d="M5 12h14v6h-3v2H8v-2H5z"/><path fill="#c3c0a3" d="M6 12h12v2H6zM13 3h3v3h-2v6h-2V6h1z"/><path fill="#52665d" d="M8 15h2v3H8zM12 19h4v1h-4z"/></g>
+<!-- cutting board -->
+<g transform="translate(48)"><path fill="#202327" d="M2 14h20v8H2zM4 11h4V8h4V5h4V2h5v5h-4v4h-4v4H4z"/><path fill="#a16f46" d="M3 15h18v6H3z"/><path fill="#cbbda3" d="M5 11h4V8h4V5h3v4h-3v4H5z"/><path fill="#be9666" d="M16 3h4v3h-3v3h-2V6h1z"/><path fill="#b8aa68" d="M4 17h7v2H4zM13 18h5v2h-5z"/></g>
+<!-- drying rack -->
+<g transform="translate(72)"><path fill="#2e2723" d="M3 2h18v4h-3v16h-3V6H9v16H6V6H3z"/><path fill="#b68b53" d="M4 3h16v2H4zM7 6h1v15H7zM16 6h1v15h-1z"/><path fill="#d6b86d" d="M10 7h4v2h-1v3h3v4h-3v3h-3v-4H8v-3h3z"/></g>
+<!-- extract retort -->
+<g transform="translate(96)"><path fill="#212b2c" d="M9 2h7v3h-2v4h4v4h3v7h-3v2H6v-2H3v-7h3V9h4V5H9z"/><path fill="#749b99" d="M11 6h2v5h4v3h2v5h-2v1H7v-1H5v-5h2v-3h4z"/><path fill="#bbcfab" d="M9 3h6v2H9zM6 15h1v3H6z"/><path fill="#bb9357" d="M7 15h10v4H7z"/></g>
+</svg>

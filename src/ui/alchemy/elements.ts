@@ -36,8 +36,10 @@ export function describe(stack: Stack, analyzer=false): HTMLElement {
   const card = node('div', 'item-detail');
   const heading = node('div', 'item-heading');
   heading.append(sprite(item.icon), node('strong', '', item.name));
-  card.append(heading, node('p', '', item.description),
-    node('p', 'alchemy-muted', `${rarities[item.rarity]} · ${stack.quantity} шт. · ${stack.potion?.value ?? item.baseValue} зол. за ед.`));
+  card.append(heading);
+  const tags=node('div','item-tags');tags.append(node('span','',rarities[item.rarity]),node('span','',`${stack.quantity} шт.`));
+  const price=node('span','item-value');price.append(glyph('coin'),document.createTextNode(`${stack.potion?.value ?? item.baseValue} зол./шт.`));tags.append(price);
+  card.append(tags,node('p','item-description',item.description));
   if(stack.batch) {
     const b=stack.batch;
     card.append(node('p','',`${{common:'Обычная',fine:'Отборная',rare:'Редкая'}[b.rarity]} партия · ${b.origin}`));
@@ -51,9 +53,11 @@ export function describe(stack: Stack, analyzer=false): HTMLElement {
   }
   if (stack.potion) {
     const { quality, effect } = stack.potion;
-    card.append(node('p', '', `${qualityLabel(quality)} качество · ${quality}/100`));
+    const score=node('div','item-quality');score.dataset.quality=quality>=70?'high':quality>=40?'medium':'low';
+    score.append(node('span','',qualityLabel(quality)+' качество'),node('strong','',`${quality}/100`));
+    const fill=node('i','quality-fill');fill.style.setProperty('--quality',`${quality}%`);score.append(fill);card.append(score);
     const status = effectById.get(effect.id);
-    card.append(node('p', '', `${status?.name ?? effect.id} · сила ${effect.power}${effect.seconds ? ` · ${effect.seconds} с` : ''}`));
+const effectLine=node('p','item-effect');effectLine.append(glyph('effect'),document.createTextNode(`${status?.name ?? effect.id} · сила ${effect.power}${effect.seconds ? ` · ${effect.seconds} с` : ''}`));card.append(effectLine);
     const details=stack.potion.details;
     if(details && !analyzer) card.append(node('p','alchemy-muted',
       (details.stability>=65?'Стойкий настой. ':'Смесь пока неустойчива. ')+(details.toxicity>15?'Есть примеси.':'Без заметных примесей.')));
@@ -63,7 +67,7 @@ export function describe(stack: Stack, analyzer=false): HTMLElement {
     }
     if(details){
       if(details.secondary) card.append(node('p','','Вторичное действие: '+effectById.get(details.secondary)?.name));
-      if(details.sideEffect) card.append(node('p','','Побочное действие: '+effectById.get(details.sideEffect)?.name));
+      if(details.sideEffect) card.append(node('p','item-warning','Побочное действие: '+effectById.get(details.sideEffect)?.name));
     }
     if (!status?.available) card.append(node('p', 'alchemy-muted', 'Применение пока недоступно.'));
   }

@@ -24,10 +24,11 @@
             <h1>Potion<br />Keeper</h1>
             <p class="intro">На краю туманного леса ещё горит свет в окнах старой алхимической лавки.</p>
             <button type="button" class="start" id="start" disabled>
-              Войти в лавку <span aria-hidden="true">→</span>
+              <span id="start-label">Войти в лавку</span> <span aria-hidden="true">→</span>
             </button>
             <p class="play-hint">Коснись предмета, чтобы подойти и открыть его.</p>
           </div>
+          <aside class="save-stamp" id="title-progress" hidden><span>Продолжение</span><strong id="title-progress-value"></strong></aside>
         </div>
 
         <div id="hud" class="hud" hidden>

@@ -22,6 +22,9 @@ export class GameInterface {
   private readonly title = element('title-screen');
   private readonly hud = element('hud');
   private readonly start = element<HTMLButtonElement>('start');
+  private readonly startLabel=element('start-label');
+  private readonly titleProgress=element('title-progress');
+  private readonly progressValue=element('title-progress-value');
   private readonly actionButton = element<HTMLButtonElement>('interact');
   private readonly targetText = element('target');
   private readonly notice = element('notice');
@@ -112,8 +115,14 @@ export class GameInterface {
     open();
   }
 
-  ready(): void {
+  ready(saved=false): void {
     this.start.disabled = false;
+    if(saved)this.showContinuation();
+  }
+
+  private showContinuation():void {
+    this.startLabel.textContent='Продолжить';
+    this.titleProgress.hidden=false;
   }
 
   consumeAction(): boolean {
@@ -158,6 +167,8 @@ export class GameInterface {
     if (this.clock.textContent !== clock) this.clock.textContent = clock;
     if (this.weather.textContent !== weather) this.weather.textContent = weather;
     const amount = `${gold} зол.`;
+    const progress=`${clock} · ${amount}`;
+    if(this.progressValue.textContent!==progress)this.progressValue.textContent=progress;
     if (this.gold.textContent !== amount) this.gold.textContent = amount;
     const label = shopState === 'open' ? 'Открыто' : shopState === 'closing' ? 'Закрываемся' : 'Закрыто';
     if (this.shopState.textContent !== label) {
@@ -184,6 +195,7 @@ export class GameInterface {
   }
 
   private setPlaying(playing: boolean): void {
+    if(this.playing&&!playing)this.showContinuation();
     this.playing = playing;
     this.title.hidden = playing;
     this.hud.hidden = !playing;

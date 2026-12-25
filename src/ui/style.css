@@ -104,3 +104,34 @@ h1{margin:0;font:700 clamp(46px,8.7cqw,108px)/.79 var(--pixel-font);letter-spaci
   .title-emblem{display:none}.title-copy h1{font-size:clamp(44px,8.5cqw,69px)}.intro{margin:11px 0 9px;max-width:320px}.play-hint{margin-top:7px;max-width:320px}.audio-setting input{min-height:44px}
 }
 @media (any-pointer:coarse) and (orientation:landscape) and (max-height:350px){.title-copy h1{font-size:clamp(38px,7cqw,59px)}.eyebrow{font-size:15px;margin-bottom:7px}.intro{margin:8px 0;font-size:15px}.play-hint{font-size:13px;margin-top:5px}}
+/* An original, illustrated cover rather than a darkened gameplay screenshot. */
+.title-screen{
+  background-image:linear-gradient(90deg,rgba(17,30,34,.97) 0%,rgba(17,30,34,.83) 28%,rgba(17,30,34,.34) 48%,rgba(17,30,34,0) 69%),url('/art/title-fogwood.svg');
+  background-size:cover,cover;background-position:center,center;image-rendering:pixelated;
+}
+.title-copy h1{color:#f5e1b4;text-shadow:3px 3px #8e6148,6px 6px #101f21,8px 8px #101f2188;}
+.title-copy{border-image:repeating-linear-gradient(0deg,#a87c50 0 8px,#a87c50 8px 13px,#e6b775 13px 15px) 1}
+.title-copy::before,.title-copy::after{width:36px;background:linear-gradient(90deg,#ebc184 0 4px,#ae835b 4px 31px,transparent 31px)}
+.start{position:relative;min-width:214px}.start::after{content:'';position:absolute;inset:5px;border:1px solid #986f4a66;pointer-events:none}
+.save-stamp{position:absolute;right:clamp(12px,4cqw,52px);bottom:clamp(10px,4cqw,44px);display:grid;gap:4px;padding:8px 12px;border:2px solid #aa8558;background:#223834ed;box-shadow:0 0 0 2px #122321,0 4px 0 #111c1f;text-align:center;max-width:45%;}
+.save-stamp span{font:500 15px/1 var(--pixel-font);color:#c7c49c;letter-spacing:.04em}.save-stamp strong{font:600 clamp(14px,1.8cqw,21px)/1.15 var(--pixel-font);color:#fae3b1}
+@media (any-pointer:coarse) and (orientation:landscape) and (max-width:720px){.save-stamp{max-width:34%;right:12px;bottom:12px;padding:6px 9px}.save-stamp strong{font-size:15px}.save-stamp span{font-size:13px}}
+@media (prefers-reduced-motion:no-preference){.title-copy{animation:title-arrive .36s steps(6,end) both}@keyframes title-arrive{from{opacity:0;transform:translateX(-5px)}to{opacity:1;transform:translateX(0)}}}
+/* Tactile pixel sliders in the title and settings; native keyboard/range semantics stay intact. */
+.control-fields input[type=range],.audio-setting input[type=range]{appearance:none;-webkit-appearance:none;background:transparent;cursor:pointer;touch-action:pan-x}
+.control-fields input[type=range]::-webkit-slider-runnable-track,.audio-setting input[type=range]::-webkit-slider-runnable-track{height:9px;background:#1a2a27;border:2px solid #755c41;box-shadow:inset 0 2px #101f21,0 1px #a98656}
+.control-fields input[type=range]::-webkit-slider-thumb,.audio-setting input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-8px;background:#d7b079;border:3px solid #826141;box-shadow:inset 0 0 0 2px #f2d89b;clip-path:polygon(4px 0,calc(100% - 4px) 0,100% 4px,100% calc(100% - 4px),calc(100% - 4px) 100%,4px 100%,0 calc(100% - 4px),0 4px)}
+.control-fields input[type=range]::-moz-range-track,.audio-setting input[type=range]::-moz-range-track{height:7px;background:#1a2a27;border:2px solid #755c41}
+.control-fields input[type=range]::-moz-range-thumb,.audio-setting input[type=range]::-moz-range-thumb{width:18px;height:18px;background:#d7b079;border:2px solid #826141;border-radius:0;box-shadow:inset 0 0 0 2px #f2d89b}
+.control-fields label>span{font-weight:550}.control-fields output{font:500 19px/1.1 var(--pixel-font)}
+.control-fields .handed input{accent-color:#74a68a}.shop-dialog h2{padding-bottom:9px;border-bottom:2px solid #7d6947}.control-fields{gap:7px 18px}.control-fields .handed{min-height:44px;background:#20322b;border:1px solid #5b6146;padding:0 6px}
+/* The widescreen margins become part of the controller surround, not empty bars. */
+@media (any-pointer:coarse) and (orientation:landscape){
+ .stage{background:repeating-linear-gradient(90deg,#172525 0 12px,#1b2b29 12px 13px,#172525 13px 25px,#20332d 25px 26px)}
+ .canvas-slot{box-shadow:0 0 0 2px #493b31,0 0 0 4px #172323}
+ .joystick-cross{width:85%;height:85%;background:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" shape-rendering="crispEdges"%3E%3Cpath fill="%23d4b68a" fill-opacity=".76" d="M16 1l4 4h-3v3h-2V5h-3zM16 31l-4-4h3v-3h2v3h3zM1 16l4-4v3h3v2H5v3zM31 16l-4 4v-3h-3v-2h3v-3z"/%3E%3Cpath fill="%23a0a784" fill-opacity=".27" d="M15 8h2v16h-2zM8 15h16v2H8z"/%3E%3C/svg%3E') center/contain no-repeat}
+ .joystick-cross::after{display:none}.stick{z-index:1;box-shadow:inset 0 0 0 3px #8f6f47,inset 0 0 0 6px #b48d61,0 3px #12211b99}
+ .interact.is-ready .action-mark{filter:drop-shadow(0 1px 0 #284d3d)}
+}
+.title-screen::before{content:'';position:absolute;pointer-events:none;left:58%;top:63%;width:2px;height:2px;background:#d7de9a;opacity:.8;box-shadow:28px -17px #e6d391,62px 32px #bbc68b,117px 9px #f4e3a2,143px -49px #a5bb8b,185px 21px #d5d69c,210px -12px #f5db9b,242px 40px #d4d69f;image-rendering:pixelated}
+@media (prefers-reduced-motion:no-preference){.title-screen::before{animation:cover-motes 5s steps(10,end) infinite alternate}@keyframes cover-motes{0%{transform:translate(0,0);opacity:.2}50%{opacity:.9}100%{transform:translate(10px,-12px);opacity:.45}}}

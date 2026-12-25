@@ -56,6 +56,8 @@ const rank = (value: number) => value >= 1000 ? 'Легенда королевс
 
 export class TradeView {
   private selected?: string;
+  private offer?: string;
+  private offerPrices=new Map<string,number>();
 
   render(panel: TradePanel, session: ShopSession, update: () => void, apply: Apply,
     status: (text: string) => void, finishDay: () => void): HTMLElement {
@@ -74,16 +76,15 @@ export class TradeView {
     const state = (next: TradeState, msg: string) => apply({ ...ctx, trade: next }, msg);
 
     if (panel === 'trade') {
-      const shop = node('section', 'trade-card');
-      shop.append(node('h3', '', 'Лавка: ' + (labels[trade.status] ?? trade.status)),
-        node('p', 'alchemy-muted', 'Открой лавку, чтобы начали приходить посетители. Во время диалога время остановлено.'));
+      const shop = node('section', 'trade-card shop-sign');shop.dataset.open=String(trade.status==='open');
+      shop.append(node('h3', '', 'Лавка: ' + (labels[trade.status] ?? trade.status)));
       const toggle = button(trade.status === 'open' ? 'Закрыть лавку' : 'Открыть лавку', () => {
         if (trade.status === 'open') state(closeShop(trade, minute), 'Новые покупатели больше не придут.');
         else state(openShop(trade, alchemy, minute), 'Лавка открыта. Теперь можно дождаться покупателей.');
       }, 'alchemy-primary');
       if (trade.status !== 'closed' && trade.status !== 'open') toggle.disabled = true;
       shop.append(toggle);
-      root.append(shop);
+      root.classList.add('trade-counter');root.append(shop);
       const visits = selectVisibleCustomers(trade, session.clock.day, minute);
       if (!visits.length) {
         root.append(node('p', 'trade-empty', trade.status === 'open' ?
@@ -94,49 +95,67 @@ export class TradeView {
       const queue = node('div', 'alchemy-toolbar trade-queue');
       for (const customer of visits) {
         const ready = session.readyCustomerIds.has(customer.id);
-        const b = button(customer.name + (ready ? ' · у прилавка' : ' · в очереди'), () => { this.selected = customer.id; update(); });
+        const b=button('',()=>{this.selected=customer.id;this.offer=undefined;this.offerPrices.clear();update();},'queue-person');
+        const avatar=node('img','queue-portrait');avatar.src=`${import.meta.env.BASE_URL}portraits/${customer.archetype}.svg`;avatar.alt='';
+        const text=node('span','');text.append(node('strong','',customer.name),node('small','',ready?'У прилавка':'В очереди'));b.append(avatar,text);
+        b.setAttribute('aria-label',customer.name+(ready?' · у прилавка':' · в очереди'));
         b.setAttribute('aria-pressed', String(this.selected === customer.id));
         queue.append(b);
       }
-      root.append(queue);
+      if(visits.length>1)root.append(queue);
       const customer = visits.find(c => c.id === this.selected) ?? visits.find(c => session.readyCustomerIds.has(c.id)) ?? visits[0];
       this.selected = customer.id;
       const order = trade.orders.find(o => o.id === customer.id);
       if (!order) return root;
+      const encounter=node('div','counter-encounter');
       const profile = node('section', 'trade-card trade-customer');
       const portrait = node('img', 'customer-portrait');
       portrait.src = `${import.meta.env.BASE_URL}portraits/${customer.archetype}.svg`;
       portrait.alt = '';
       portrait.width = 64;
       portrait.height = 64;
-      const info = node('div');
+      const info = node('div','buyer-dialogue');
+      const portraitWrap=node('div','portrait-medallion');portraitWrap.append(portrait);
       const npc=customerById.get(customer.archetype);
       const trust=trade.trust[customer.archetype] ?? 0;
       const deadline=[Math.floor(order.deadline/60),order.deadline%60].map(n=>String(n).padStart(2,'0')).join(':');
-      info.append(node('h3', '', customer.name), node('p', 'alchemy-muted', `${npc?.role ?? ''} · Доверие ${trust}/100`),
-        node('p', 'trade-dialogue', trust>=20 ? npc?.trusted : npc?.greeting),
-        node('p', '', order.description),
-        node('p', '', `Количество: ${order.quantity} · Качество от ${order.minQuality}/100 · Бюджет ${currency(order.budget)}`),
-        node('p','alchemy-muted', `Срок: день ${order.dueDay}, ${deadline}${order.reward?' · награда '+currency(order.reward):''}${order.optional?' · необязательный заказ':''}`));
-      profile.append(portrait, info);
-      root.append(profile);
+      const nameplate=node('div','buyer-name');nameplate.append(portraitWrap,node('div','buyer-title'));
+      nameplate.lastElementChild!.append(node('h3','',customer.name),node('p','alchemy-muted',npc?.role ?? ''),node('span','buyer-trust',`Доверие ${trust}/100`));
+      const speech=node('blockquote','buyer-speech');speech.append(node('p','trade-dialogue',trust>=20?npc?.trusted:npc?.greeting),node('p','buyer-request',order.description));
+      const response=node('p','buyer-response');response.hidden=true;response.setAttribute('role','status');
+      const requirements=node('div','order-ticket');
+      for(const [label,value] of [['Склянок',String(order.quantity)],['Качество от',`${order.minQuality}/100`],['Бюджет',currency(order.budget)]]) {
+        const metric=node('div','order-metric');metric.append(node('small','',label),node('strong','',value));requirements.append(metric);
+      }
+      info.append(requirements,speech,response,node('p','alchemy-muted',`Срок: день ${order.dueDay}, ${deadline}${order.reward?' · награда '+currency(order.reward):''}${order.optional?' · необязательный заказ':''}`));
+      profile.append(nameplate,info);
+      encounter.append(profile);root.append(encounter);
       if (!session.readyCustomerIds.has(customer.id)) {
-        root.append(node('p', 'trade-empty', 'Покупатель ещё не подошёл. Закрой меню, чтобы очередь продвинулась.'));
+        encounter.append(node('p','trade-empty','Покупатель ещё не подошёл. Закрой меню, чтобы очередь продвинулась.'));
         return root;
       }
       const decision = node('div', 'alchemy-toolbar');
       decision.append(button('Отложить заказ', () => commit(deferOrder(ctx, order.id, minute), 'Заказ отложен.')),
         button('Вежливо отказать', () => commit(rejectOrder(ctx, order.id, minute), 'Покупатель уходит.')));
-      root.append(decision);
-      const candidates = node('div', 'trade-grid');
+      profile.append(decision);
+      const candidates = node('section', 'counter-offers');
       const all = [
         ...alchemy.bag.flatMap((stack, index) => stack?.potion ? [{ stack, index, source: 'bag' as const, percent: 100 }] : []),
         ...trade.display.flatMap((entry, index) => entry?.stack.potion ? [{ stack: entry.stack, index, source: 'display' as const, percent: entry.percent }] : []),
       ];
-      for (const p of all) {
-        const card = productCard(p.stack);
+      const pickKey=(p:typeof all[number])=>`${p.source}:${p.index}:${p.stack.id}`;
+      this.offer=all.some(p=>pickKey(p)===this.offer)?this.offer:all[0]&&pickKey(all[0]);
+      const choice=node('div','offer-rack');
+      candidates.append(node('h3','','Предложение'),choice);
+      for(const p of all){
+        const id=pickKey(p);const b=button('',()=>{this.offer=id;update();},'offer-slot');b.setAttribute('aria-label',`${itemById.get(p.stack.id)!.name} · ${p.source==='bag'?'Инвентарь':'Витрина'} · ${p.stack.quantity} шт.`);
+        b.setAttribute('aria-pressed',String(id===this.offer));
+        b.append(sprite(itemById.get(p.stack.id)!.icon),node('span','',itemById.get(p.stack.id)!.name),node('strong','slot-count',String(p.stack.quantity)));choice.append(b);
+      }
+      for (const p of all.filter(p=>pickKey(p)===this.offer)) {
+        const card=productCard(p.stack);card.classList.add('counter-sale');const detail=card.querySelector('details');
         card.append(node('p', 'alchemy-muted', p.source === 'bag' ? 'Инвентарь' : 'Витрина'));
-        const price = amount('Процент рыночной стоимости', p.percent, 70, 150);
+        const key=pickKey(p);const price = amount('Процент рыночной стоимости',p.source==='display'?p.percent:this.offerPrices.get(key)??p.percent,70,150);
         const output = node('output', 'trade-price');
         if (p.source==='display') price.disabled=true;
         const market=marketValue(p.stack);
@@ -146,21 +165,23 @@ export class TradeView {
           output.textContent = Number.isFinite(percent) && market>0
             ? currency(Math.max(1,Math.round(market*percent/100))*order!.quantity) : 'Нет рыночной цены';
         }
-        price.addEventListener('input', priceText);
+        price.addEventListener('input',()=>{this.offerPrices.set(key,price.valueAsNumber);priceText();});
         priceText();
         const buy = button('Предложить', () => {
           if (!Number.isInteger(price.valueAsNumber) || price.valueAsNumber < 70 || price.valueAsNumber > 150) { status('Цена должна быть от 70 до 150%.'); return; }
           const result = sellOffer(ctx, order.id, p.source, p.index, price.valueAsNumber, minute);
-          commit(result, result.ok ? 'Продажа завершена.' : 'Покупатель отказался. Зелье осталось у тебя.');
+          if(!result.ok){profile.dataset.mood='unhappy';response.hidden=false;response.textContent=result.reason;status(result.reason);return;}
+          this.offerPrices.delete(key);this.offer=undefined;
+          commit(result,'Продажа завершена. Деньги получены.');
         }, 'alchemy-primary');
         buy.disabled = p.stack.quantity < order.quantity || market < 1;
         const controls = node('div', 'trade-controls');
-        controls.append(labeled('Цена, %', price), output, buy);
-        card.append(controls);
+const tag=node('div','offer-total');tag.append(glyph('coin'),output);controls.append(labeled('Цена, %',price),tag,buy);
+        card.prepend(controls);if(detail)card.append(detail);
         candidates.append(card);
       }
       if (!all.length) candidates.append(node('p', 'trade-empty', 'Нет готовых зелий. Можно приготовить зелье, затем вернуться.'));
-      root.append(candidates);
+      encounter.append(candidates);
       return root;
     }
 

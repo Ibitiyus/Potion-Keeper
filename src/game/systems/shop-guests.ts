@@ -18,6 +18,10 @@ interface Guest {
   face: CustomerFacing;
   flip: boolean;
   remaining: number;
+  travelled:number;
+  waited:number;
+  resolution?:string;
+  phaseOffset:number;
 }
 
 const symbols: Record<string,string> = {sold:'✓',declined:'×',deferred:'…',expired:'…'};
@@ -59,7 +63,10 @@ export class ShopGuests {
     for(const guest of this.guests.values()) {
       if(guest.phase==='leaving' || queue.some(v=>v.id===guest.id)) continue;
       guest.phase='leaving';
-      guest.cue.setText(symbols[outcome(guest.id)??'']??'…').setVisible(true);
+      guest.resolution=outcome(guest.id);
+      guest.face='front';guest.flip=false;
+      guest.cue.setText(symbols[guest.resolution??'']??'…').setVisible(true)
+        .setBackgroundColor(guest.resolution==='sold'?'#d7e6a2':guest.resolution==='declined'?'#bd8a83':'#e5c597');
       this.setPath(guest,this.nav.entry,'leave');
       guest.remaining=720; // A resolved dialogue receives a short visual beat before departure.
     }
@@ -73,7 +80,7 @@ export class ShopGuests {
         const cue=this.scene.add.text(image.x,image.y-37,'…',{
           fontFamily:'monospace',fontSize:'12px',fontStyle:'bold',color:'#312835',backgroundColor:'#f6dea6',padding:{x:3,y:0},
         }).setResolution(2).setOrigin(.5,1).setVisible(false);
-        guest={id:v.id,who,image,cue,phase:'enter',queueIndex:i,path:[],pathIndex:0,face:'back',flip:false,remaining:300};
+        guest={id:v.id,who,image,cue,phase:'enter',queueIndex:i,path:[],pathIndex:0,face:'back',flip:false,remaining:300,travelled:0,waited:0,phaseOffset:(i*783+v.id.length*97)%3100};
         this.guests.set(v.id,guest);
         this.setPath(guest,this.nav.place(i),'arrival');
         this.spawnDelay=850;
@@ -83,7 +90,7 @@ export class ShopGuests {
         if ([...this.guests.values()].some(other => other!==guest &&
           Math.hypot(other.image.x-place.x,other.image.y-place.y)<22)) continue;
         guest.queueIndex=i;
-        guest.phase='approach'; guest.cue.setVisible(false);
+        guest.phase='approach'; guest.waited=0;guest.cue.setVisible(false);
         this.setPath(guest,this.nav.place(i),'advance');
       }
     }
@@ -99,6 +106,7 @@ export class ShopGuests {
         const dist=Math.hypot(dx,dy), step=Math.min(budget,dist);
         if(dist>0) {
           g.image.setPosition(g.image.x+dx*step/dist,g.image.y+dy*step/dist);
+          g.travelled+=step;
           g.face=Math.abs(dx)>Math.abs(dy)?'side':dy<0?'back':'front'; g.flip=g.face==='side' && dx<0;
         }
         budget-=step;
@@ -107,12 +115,23 @@ export class ShopGuests {
       if(g.pathIndex===g.path.length && !g.remaining) {
         if(g.phase==='leaving') {g.image.destroy();g.cue.destroy();this.guests.delete(id);continue;}
         if (Math.hypot(g.image.x-this.nav.place(g.queueIndex).x,g.image.y-this.nav.place(g.queueIndex).y)<1) {
-          g.phase='waiting'; g.face=g.queueIndex===0?'back':'side';g.flip=g.queueIndex!==0;
-          g.cue.setText('!').setVisible(g.queueIndex===0);
+          g.phase='waiting';
+          g.waited+=delta;
+          // Look towards the desk between brief independent glances around the room.
+          const idle=(g.waited+g.phaseOffset)%4400;
+          g.face=idle>3500?'front':idle>2700?'side':g.queueIndex===0?'back':'side';
+          g.flip=g.face==='side' && (g.queueIndex!==0);
+          g.cue.setText('!').setBackgroundColor('#f6dea6').setVisible(g.queueIndex===0);
           if(g.queueIndex===0) readyId=id;
         }
       }
-      const stride=wasMoving && g.phase!=='waiting' && !g.remaining ? [0,-1,0,1][Math.floor(time/115)%4] : 0;
+      const cycle=[0,-1,-2,-1,0,1,2,1];
+      const motion=wasMoving && g.phase!=='waiting' && !g.remaining;
+      const idle=(g.waited+g.phaseOffset)%4400;
+      const stride=motion?cycle[Math.floor(g.travelled/4)%cycle.length]:
+        g.phase==='leaving'&&g.remaining>0?(g.resolution==='sold'?'happy':'blink'):
+        g.phase==='waiting'&&idle>3750?'gesture':g.phase==='waiting'&&idle>3510?'blink':
+        (time+g.phaseOffset)%1550>950?'idle':0;
       g.image.setTexture(`guest-${g.who}-${g.face}-${stride}`).setFlipX(g.flip).setDepth(Math.round(g.image.y));
       g.cue.setPosition(g.image.x,g.image.y-37).setDepth(Math.round(g.image.y)+1);
     }

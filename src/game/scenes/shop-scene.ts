@@ -20,6 +20,8 @@ import { GAME_HEIGHT, GAME_WIDTH, INTERACTION_RANGE, PLAYER_SPEED, TILE_SIZE } f
 import { footprint, nearestInteractive } from '../model.ts';
 import type { Box, Point, ShopObject } from '../model.ts';
 import { canvasPoint, reachDistance, WalkRoutes } from '../input/walk-route.ts';
+import { panelForAction, selectStation } from '../input/station-target.ts';
+import { ShopAtmosphere } from '../systems/atmosphere.ts';
 import type { GameInterface } from '../../ui/interface.ts';
 
 const roomWidth = shop.columns * TILE_SIZE;
@@ -30,6 +32,7 @@ export class ShopScene extends Phaser.Scene {
   private target?: ShopObject;
   private facing: Facing = 'south';
   private active = false;
+  private wasInShop = false;
   private readonly session = new ShopSession(message => this.ui.storageWarning(message));
   private readonly alchemyPanels = new AlchemyPanels(this.session, () => this.keeper);
   private readonly boxes = [...shop.walls, ...shop.objects.map(footprint)];
@@ -46,6 +49,9 @@ export class ShopScene extends Phaser.Scene {
   private routeRetries=0;
   private walkPaint!:Phaser.GameObjects.Graphics;
   private illumination!: Lighting;
+  private atmosphere!: ShopAtmosphere;
+  private hover?: ShopObject;
+  private hoverPointer?:Point;
   private cat!: ShopCat;
   private guests!: ShopGuests;
   private improved!: ShopImprovements;
@@ -68,6 +74,7 @@ export class ShopScene extends Phaser.Scene {
     this.improved = new ShopImprovements(this, shop);
     this.add.image(0, 0, 'room').setOrigin(0);
     this.illumination = new Lighting(this, roomWidth, roomHeight, shop.windows);
+    this.atmosphere = new ShopAtmosphere(this, shop);
     const barriers = this.physics.add.staticGroup();
     const addBarrier = ({ x, y, width, height }: Box) => {
       const area = this.add.zone(x, y, width, height).setOrigin(0);
@@ -76,7 +83,7 @@ export class ShopScene extends Phaser.Scene {
 
     this.boxes.forEach(addBarrier);
     for (const prop of shop.objects) {
-      this.stationImages.set(prop.id,this.add.image(prop.x, prop.y, prop.kind).setOrigin(0.5, 1).setDepth(prop.y));
+      this.stationImages.set(prop.id,this.add.image(prop.x, prop.y, this.textures.exists(prop.id)?prop.id:prop.kind).setOrigin(0.5, 1).setDepth(prop.y));
 
     }
 
@@ -89,9 +96,11 @@ export class ShopScene extends Phaser.Scene {
       .setBounds(0, 0, roomWidth, roomHeight)
       .setScroll((roomWidth - GAME_WIDTH) / 2, (roomHeight - GAME_HEIGHT) / 2);
 
-    this.cat = new ShopCat(this.add.image(0, 0, 'cat-sleep').setOrigin(.5, 1), shop.catRoute);
+    const catImage=this.add.image(0, 0, 'cat-sleep').setOrigin(.5, 1);
+    this.cat = new ShopCat(catImage, shop.catRoute);
+    this.stationImages.set(this.cat.target.id,catImage);
     this.candidates = [...shop.objects, this.cat.target];
-    this.highlight = this.add.graphics().setDepth(3);
+    this.highlight = this.add.graphics().setDepth(506);
     this.walkPaint=this.add.graphics().setDepth(4);
     this.bindWorldTaps();
     void this.restore();
@@ -140,11 +149,13 @@ export class ShopScene extends Phaser.Scene {
       if (document.hidden) audio.update(0, false, 'clear', false, 0);
     });
     this.ui.bindInventory(() => this.alchemyPanels.open('bag'));
-    this.ui.ready();
+    this.ui.ready(Boolean(position));
   }
 
   override update(time: number, elapsed: number): void {
     const delta = Math.min(elapsed, 100);
+    if(this.wasInShop&&!this.ui.inShop)void this.session.save(this.keeper);
+    this.wasInShop=this.ui.inShop;
     const { audio, clock } = this.session;
     const weather = this.weatherOverride ?? clock.weather;
     const previousDay = clock.day;
@@ -163,6 +174,7 @@ export class ShopScene extends Phaser.Scene {
       if (clock.day !== previousDay) void this.session.save(this.keeper);
     }
     this.illumination.update(time, clock.minute, weather);
+    this.atmosphere.update(time,clock.minute,weather,this.ui.inShop);
     this.ui.updateStatus(clock.display, weatherNames[weather], this.session.gold, this.session.trade.status);
     this.debugFps?.(this.game.loop.actualFps);
 
@@ -198,19 +210,20 @@ export class ShopScene extends Phaser.Scene {
         ? (movement.x > 0 ? 'east' : 'west')
         : (movement.y > 0 ? 'south' : 'north');
     }
-    const step = moving ? [0, -1, 0, 1][Math.floor(time / 100) % 4] : (this.active && time % 1750 > 1160 ? 'idle' : 0);
+    const step = moving ? [0,-1,-2,-1,0,1,2,1][Math.floor(time/83)%8] : (this.active && time%4200>3920?'blink':this.active&&time%1750>1160?'idle':0);
     audio.update(time, this.active, weather, Boolean((this.keeper.body as Phaser.Physics.Arcade.Body | null)?.speed && moving),
       Math.max(0, 1 - Math.hypot(this.keeper.x - 574, this.keeper.y - 110) / 235));
     const texture = this.facing === 'west' ? 'east' : this.facing;
-    this.keeper.setTexture(`keeper-${texture}-${step}`).setFlipX(this.facing === 'west');
+    const frame=`keeper-${texture}-${step}`;
+    this.keeper.setTexture(this.textures.exists(frame)?frame:`keeper-${texture}-${moving?0:'idle'}`).setFlipX(this.facing === 'west');
 
     const target = this.active ? nearestInteractive(this.keeper, this.candidates, INTERACTION_RANGE) : undefined;
     this.highlight.clear();
-    if (target) {
-      const box = footprint(target);
-      this.highlight.lineStyle(1, 0xe8c48a, .66 + Math.sin(time / 240) * .17);
-      this.highlight.strokeEllipse(target.x, box.y + box.height * .65, box.width + 12, box.height + 8);
-    }
+    if(this.active&&this.hoverPointer){
+      const q=this.cameras.main.getWorldPoint(this.hoverPointer.x,this.hoverPointer.y);
+      this.hover=this.stationAt(q,2);
+    }else this.hover=undefined;
+    this.drawFocus(this.pendingStation??this.hover??target,time);
     if (target !== this.target) {
       this.target = target;
       this.ui.setTarget(target);
@@ -240,35 +253,42 @@ export class ShopScene extends Phaser.Scene {
       const rect=canvas.getBoundingClientRect();
       const p=canvasPoint({x:event.clientX,y:event.clientY},{x:rect.x,y:rect.y,width:rect.width,height:rect.height},GAME_WIDTH,GAME_HEIGHT);
       if(!p) return;
-      this.tapWorld(this.cameras.main.getWorldPoint(p.x,p.y));
+      const padding=event.pointerType==='touch'?Math.min(12,9*GAME_WIDTH/rect.width/this.cameras.main.zoom):3;
+      this.tapWorld(this.cameras.main.getWorldPoint(p.x,p.y),padding);
       if(event.cancelable) event.preventDefault();
     };
     const cancel=(e:PointerEvent)=>{if(this.gesture?.id===e.pointerId)this.gesture=undefined;};
+    const move=(event:PointerEvent)=>{
+      if(event.pointerType!=='mouse'){this.hoverPointer=undefined;return;}
+      const r=canvas.getBoundingClientRect();
+      this.hoverPointer=canvasPoint({x:event.clientX,y:event.clientY},{x:r.x,y:r.y,width:r.width,height:r.height},GAME_WIDTH,GAME_HEIGHT)??undefined;
+    };
+    const leave=()=>{this.hoverPointer=undefined;};
+    canvas.addEventListener('pointermove',move);
+    canvas.addEventListener('pointerleave',leave);
     canvas.addEventListener('pointerdown',down);
     canvas.addEventListener('pointerup',up);
     canvas.addEventListener('pointercancel',cancel);
     canvas.addEventListener('lostpointercapture',cancel);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN,()=>{
+      canvas.removeEventListener('pointermove',move);
+      canvas.removeEventListener('pointerleave',leave);
       canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointerup',up);
       canvas.removeEventListener('pointercancel',cancel);canvas.removeEventListener('lostpointercapture',cancel);
     });
   }
 
-  private stationAt(p:Point):ShopObject|undefined {
-    // Match the visible sprite, not just its small footprint on the floor.
-    return this.candidates
-      .filter(o=>{
-        if(!o.action||!o.label) return false;
-        const b=this.stationImages.get(o.id)?.getBounds();
-        const x=b?.x??o.x-o.width/2,y=b?.y??o.y-o.height-4;
-        const w=b?.width??o.width,h=b?.height??o.height+4;
-        return p.x>=x-3&&p.x<=x+w+3&&p.y>=y-3&&p.y<=y+h+3;
-      }).sort((a,b)=>b.y-a.y||Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0];
+  private stationAt(p:Point,padding=3):ShopObject|undefined {
+    return selectStation(p,this.candidates.map(object=>{
+      const image=this.stationImages.get(object.id);
+      const bounds=image?.getBounds()??{x:object.x-object.width/2,y:object.y-object.height-4,width:object.width,height:object.height+4};
+      return {object,bounds,depth:image?.depth??object.y};
+    }),padding);
   }
 
-  private tapWorld(point:Point):void {
+  private tapWorld(point:Point,padding:number):void {
     this.cancelWalk();
-    const station=this.stationAt(point);
+    const station=this.stationAt(point,padding);
     if(station&&reachDistance(this.keeper,station)<=(station.radius??INTERACTION_RANGE)){
       this.keeper.setVelocity(0);this.interact(station);return;
     }
@@ -316,42 +336,33 @@ export class ShopScene extends Phaser.Scene {
     this.walkPaint.fillRect(Math.floor(x)-1,Math.floor(y)-2,3,2);
   }
 
-  private interact(target?: ShopObject): void {
-    if (!target?.action) {
-      this.ui.showNotice(target);
-      return;
+  private drawFocus(target:ShopObject|undefined,time:number):void {
+    if(!target||!this.active)return;
+    const b=footprint(target),g=this.highlight;
+    const color=target===this.pendingStation?0x9de2bb:0xf5d18a;
+    const a=target===this.hover&&target!==this.target? .65 : .95;
+    const x=Math.round(b.x-3),y=Math.round(b.y+b.height-6),w=Math.round(b.width+6),h=10;
+    g.fillStyle(0x171d1f,.75);g.fillRect(x-1,y-1,8,3);g.fillRect(x+w-7,y-1,8,3);g.fillRect(x-1,y+h-1,8,3);g.fillRect(x+w-7,y+h-1,8,3);
+    g.fillStyle(color,a);
+    for(const [xx,yy,sx,sy] of [[x,y,1,1],[x+w,y,-1,1],[x,y+h,1,-1],[x+w,y+h,-1,-1]]){
+      g.fillRect(sx>0?xx:xx-6,yy,7,1);g.fillRect(xx,sy>0?yy:yy-4,1,5);
     }
+    const sprite=this.stationImages.get(target.id)?.getBounds();
+    if(sprite){
+      const px=Math.round(target.x),py=Math.round(sprite.y-7-Math.sin(time/300)*2);
+      g.fillStyle(0x1b2527,.94);g.fillRect(px-6,py-5,13,9);g.fillRect(px-4,py-7,9,13);
+      g.fillStyle(color,1);g.fillRect(px-1,py-4,3,7);g.fillRect(px-3,py-2,7,3);g.fillRect(px,py+5,1,2);
+    }
+  }
+
+  private interact(target?: ShopObject): void {
+    if (!target?.action) { this.ui.showNotice(target); return; }
     this.session.objects[target.id] = (this.session.objects[target.id] ?? 0) + 1;
     this.session.audio.effect();
-    switch (target.action) {
-      case 'alchemy':
-        this.ui.openAlchemy(() => this.alchemyPanels.open('cauldron'));
-        break;
-      case 'exit':
-      case 'trade':
-        this.ui.openAlchemy(() => this.alchemyPanels.open('trade'));
-        break;
-      case 'book':
-        this.ui.openAlchemy(() => this.alchemyPanels.open('grimoire'));
-        break;
-      case 'chest':
-        this.ui.openAlchemy(() => this.alchemyPanels.open('chest'));
-        break;
-      case 'cat':
-        this.cat.greet();
-        this.ui.showNotice(target);
-        break;
-      case 'display':
-        this.ui.openAlchemy(() => this.alchemyPanels.open('display'));
-        break;
-      case 'fire':
-        this.ui.showNotice(target);
-        break;
-      case 'rest':
-        this.ui.openAlchemy(() => this.alchemyPanels.open('day'));
-        break;
-      default:
-        this.ui.openObject(target);
-    }
+    const panel=panelForAction(target.action);
+    if(panel){ this.ui.openAlchemy(()=>this.alchemyPanels.open(panel));return; }
+    if(target.action==='cat'){this.cat.greet();this.ui.showNotice(target);return;}
+    if(target.action==='fire'){this.ui.showNotice(target);return;}
+    this.ui.openObject(target);
   }
 }
