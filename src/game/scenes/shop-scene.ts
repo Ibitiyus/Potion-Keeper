@@ -122,12 +122,18 @@ export class ShopScene extends Phaser.Scene {
     this.ui.updateStatus(clock.display, weatherNames[weather], this.session.gold);
     this.debugFps?.(this.game.loop.actualFps);
 
+    const camera = this.cameras.main;
+    const zoom = this.ui.worldZoom;
+    if (camera.zoom !== zoom) {
+      camera.setZoom(zoom);
+      if (this.ui.inShop) camera.centerOn(this.keeper.x, this.keeper.y);
+    }
     if (this.active !== this.ui.active) {
       this.active = this.ui.active;
       if (this.active) {
-        this.cameras.main.startFollow(this.keeper, true, 0.12, 0.12, 0, 34);
+        camera.startFollow(this.keeper, true, .13, .13, 0, 20);
       } else {
-        this.cameras.main.stopFollow();
+        camera.stopFollow();
       }
     }
 

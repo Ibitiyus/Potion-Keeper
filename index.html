@@ -31,17 +31,26 @@
         <div id="hud" class="hud" hidden>
           <div class="location"><i aria-hidden="true"></i> Алхимическая лавка</div>
           <div class="shop-status"><span id="clock"></span><span id="weather"></span><span id="gold"></span></div>
-          <button type="button" class="back" id="back" aria-label="Вернуться на стартовый экран">‹ <span>Меню</span></button>
-          <div id="joystick" class="joystick" aria-label="Сенсорный джойстик">
-            <div class="joystick-cross"></div>
-            <div id="stick" class="stick"></div>
+          <div id="joystick-zone" class="joystick-zone" aria-hidden="true">
+            <div id="joystick" class="joystick">
+              <div class="joystick-cross"></div>
+              <div id="stick" class="stick"></div>
+            </div>
+          </div>
+          <div class="hud-menu">
+            <button type="button" class="back" id="back" aria-label="Вернуться на стартовый экран">
+              <span class="menu-mark" aria-hidden="true">‹</span>
+            </button>
+            <button type="button" class="back" id="controls" aria-label="Настройки управления">
+              <span class="settings-mark" aria-hidden="true"></span>
+            </button>
           </div>
           <aside class="notice" id="notice" aria-live="polite" hidden>
             <strong id="notice-title"></strong>
             <span id="notice-text"></span>
           </aside>
           <button type="button" class="interact" id="interact">
-            <kbd aria-hidden="true">E</kbd><span id="target">Осмотреть</span>
+            <kbd aria-hidden="true">E</kbd><span class="action-mark" aria-hidden="true"></span><span id="target">Осмотреть</span>
           </button>
         </div>
         <dialog id="shop-dialog" class="shop-dialog" aria-labelledby="dialog-title">
@@ -51,6 +60,32 @@
             <button type="button" id="dialog-confirm" hidden>Спать до утра</button>
             <form method="dialog"><button autofocus>Закрыть</button></form>
           </div>
+        </dialog>
+        <dialog id="control-dialog" class="shop-dialog control-dialog" aria-labelledby="control-title">
+          <h2 id="control-title">Управление</h2>
+          <form method="dialog">
+            <div class="control-fields">
+              <label for="zoom"><span>Камера <output for="zoom"></output></span>
+                <input id="zoom" name="zoom" type="range" min="1" max="3" step="0.25"></label>
+              <label for="joystickSize"><span>Джойстик <output for="joystickSize"></output></span>
+                <input id="joystickSize" name="joystickSize" type="range" min="80" max="160"></label>
+              <label for="buttonSize"><span>Кнопки <output for="buttonSize"></output></span>
+                <input id="buttonSize" name="buttonSize" type="range" min="44" max="100"></label>
+              <label for="opacity"><span>Видимость <output for="opacity"></output></span>
+                <input id="opacity" name="opacity" type="range" min="25" max="100"></label>
+              <label for="mode"><span>Режим джойстика</span>
+                <select id="mode" name="mode">
+                  <option value="floating">Плавающий</option><option value="fixed">Фиксированный</option>
+                </select>
+              </label>
+              <label class="handed"><input name="leftHanded" type="checkbox"> Для левшей</label>
+            </div>
+            <div class="dialog-actions">
+              <button id="reset-controls" type="button">Сбросить настройки</button>
+              <button autofocus>Готово</button>
+            </div>
+          </form>
+          <div role="status"></div>
         </dialog>
         <p id="save-status" class="save-status" role="status" hidden></p>
       </section>

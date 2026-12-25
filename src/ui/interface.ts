@@ -1,3 +1,4 @@
+import { ControlPanel } from './control-panel.ts';
 import { Joystick } from '../game/input/joystick.ts';
 import { Keyboard } from '../game/input/keyboard.ts';
 import { limitVector } from '../game/model.ts';
@@ -28,31 +29,61 @@ export class GameInterface {
   private readonly game = element('game-layout');
   private readonly orientation = window.matchMedia('(orientation: portrait) and (any-pointer: coarse)');
   private readonly keyboard = new Keyboard(window);
-  private readonly joystick = new Joystick(element('joystick'), element('stick'));
+  private readonly panel: ControlPanel;
+  private readonly joystick = new Joystick(element('joystick-zone'), element('joystick'), element('stick'), () => this.active);
+  private actionPointer?: number;
   private requestedAction = false;
   private noticeTimer: number | undefined;
   private playing = false;
 
   constructor() {
+    this.panel = new ControlPanel(this.hud, this.resetInput);
+    element('controls').addEventListener('click', () => {
+      this.resetInput();
+      this.panel.open();
+    });
+    this.panel.dialog.addEventListener('close', this.resetInput);
     this.dialog.addEventListener('close', this.resetInput);
     this.dialog.addEventListener('cancel', this.resetInput);
     this.start.addEventListener('click', () => this.setPlaying(true));
     element('back').addEventListener('click', () => this.setPlaying(false));
-    // A second touch can release here without generating a compatibility click.
-    this.actionButton.addEventListener('pointerup', (event) => {
-      if (event.button === 0) this.requestedAction = true;
+    this.actionButton.addEventListener('pointerdown', event => {
+      if (!this.active || event.button !== 0 || this.actionPointer !== undefined) return;
+      this.actionPointer = event.pointerId;
+      this.actionButton.classList.add('is-pressed');
+      try { this.actionButton.setPointerCapture?.(event.pointerId); } catch { /* Window listeners also observe release. */ }
     });
+    window.addEventListener('pointerup', event => {
+      if (event.pointerId !== this.actionPointer) return;
+      const rect = this.actionButton.getBoundingClientRect();
+      this.releaseAction();
+      if (this.active && event.clientX >= rect.left && event.clientX <= rect.right
+        && event.clientY >= rect.top && event.clientY <= rect.bottom) this.requestedAction = true;
+    });
+    window.addEventListener('pointercancel', this.cancelAction);
+    this.actionButton.addEventListener('lostpointercapture', this.cancelAction);
     this.actionButton.addEventListener('click', (event) => {
       if (event.detail === 0) this.requestedAction = true;
     });
     window.addEventListener('blur', this.resetInput);
     document.addEventListener('visibilitychange', this.resetInput);
+    window.addEventListener('pagehide', this.resetInput);
+    window.addEventListener('resize', this.resetInput);
+    window.visualViewport?.addEventListener('resize', this.resetInput);
     this.orientation.addEventListener('change', this.updateOrientation);
     this.updateOrientation();
   }
 
   get active(): boolean {
-    return this.playing && !this.orientation.matches && !document.hidden && document.hasFocus() && !this.dialog.open;
+    return this.playing && !this.orientation.matches && !document.hidden && document.hasFocus() && !this.dialog.open && !this.panel.dialog.open;
+  }
+
+  get worldZoom(): number {
+    return this.playing ? this.panel.zoom : 1;
+  }
+
+  get inShop(): boolean {
+    return this.playing;
   }
 
   get movement() {
@@ -139,15 +170,32 @@ export class GameInterface {
   }
 
   private readonly updateOrientation = (): void => {
-    if (this.orientation.matches) this.dialog.close();
+    if (this.orientation.matches) {
+      this.dialog.close();
+      this.panel.dialog.close();
+    }
     this.rotate.hidden = !this.orientation.matches;
     this.game.inert = this.orientation.matches;
     this.resetInput();
   };
 
+  private readonly cancelAction = (event: PointerEvent): void => {
+    if (event.pointerId === this.actionPointer) this.releaseAction();
+  };
+
+  private releaseAction(): void {
+    const pointer = this.actionPointer;
+    this.actionPointer = undefined;
+    this.actionButton.classList.remove('is-pressed');
+    if (pointer !== undefined && this.actionButton.hasPointerCapture?.(pointer)) {
+      this.actionButton.releasePointerCapture(pointer);
+    }
+  }
+
   private readonly resetInput = (): void => {
     this.keyboard.reset();
     this.joystick.reset();
+    this.releaseAction();
     this.requestedAction = false;
   };
 }
