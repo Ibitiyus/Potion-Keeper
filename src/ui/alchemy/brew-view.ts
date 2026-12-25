@@ -1,3 +1,5 @@
+import { task } from '../guide.ts';
+import type { Portion } from '../../game/alchemy/workbench.ts';
 import { stages, type ReactionAction } from '../../game/alchemy/reaction.ts';
 import { preparations, type Batch } from '../../game/alchemy/batches.ts';
 import { previewReaction, resolveBrew, qualityLabel } from '../../game/alchemy/brewing.ts';
@@ -13,6 +15,8 @@ const bases = [...itemById.values()].filter(item => item.category === 'base');
 
 export class BrewView {
   private base = '';
+  private portions: Portion[] = [];
+  private cooking = false;
   private baseRecipe?: string;
   analysis: string[]=[];
   private ingredients: string[] = [];
@@ -25,6 +29,7 @@ export class BrewView {
   result?: Stack;
 
   reset(recipe?: Recipe): void {
+    this.portions=[]; this.cooking=false;
     this.actions = []; this.prepOpen=false; this.analysis=[]; this.baseRecipe=recipe?.id; this.method='whole';
     this.base = recipe?.base ?? '';
     this.ingredients = recipe ? [...recipe.ingredients] : [];
@@ -35,7 +40,7 @@ export class BrewView {
   }
 
   private input():BrewInput {
-    return {base:this.base, ...(this.baseRecipe ? {baseRecipe:this.baseRecipe} : {}),ingredients:[...this.ingredients],
+    return {portions:this.portions.length===this.ingredients.length ? this.portions.map((p,i)=>({...p,method:this.steps[i].method})) : undefined, base:this.base, ...(this.baseRecipe ? {baseRecipe:this.baseRecipe} : {}),ingredients:[...this.ingredients],
       method:this.method, steps:this.steps.map(s=>({...s})), actions:[...this.actions], temperature:this.temperature, mixing:this.mixing};
   }
 
@@ -54,25 +59,41 @@ export class BrewView {
       receipt.append(illustration,notes,continueBrew);return receipt;
     }
     const workbench = node('div', 'brew-workbench');workbench.style.setProperty('--tools-sheet',`url(${import.meta.env.BASE_URL}ui/tools.svg)`);
+    const original=progress;
+    const stock:Portion[]=[];
+    for(const source of ['bag','chest'] as const) progress[source].forEach((stack,slot)=>{
+      if(stack)stock.push({source,slot,id:stack.id,batch:stack.batch,method:'whole'});
+    });
+    if(this.ingredients.length && !this.portions.length){
+      for(const id of this.ingredients){
+        const p=stock.find(p=>p.id===id && original[p.source][p.slot]!.quantity>this.portions.filter(x=>x.source===p.source&&x.slot===p.slot).length);
+        if(p)this.portions.push({...p});
+      }
+    }
+    const combined=[...progress.bag,...progress.chest];
+    if(!this.base && bases.length===1 && countItem(combined,bases[0].id)>0)this.base=bases[0].id;
     const input=this.input();
+    progress={...progress,bag:this.portions.length===this.ingredients.length ?
+      this.portions.map(p=>({...original[p.source][p.slot]!,quantity:1})).concat(combined.filter((s):s is Stack=>Boolean(s))) : combined};
     const reaction=previewReaction(progress,input,improvedCauldron,equipment);
     const shelf = node('section', 'brew-shelf');
     shelf.append(node('h3', '', 'Ингредиенты'));
     const available = node('div', 'ingredient-list');
-    for (const item of ingredientItems) {
-      const quantity = countItem(progress.bag, item.id);
+    for (const portion of stock.filter(p=>ingredientItems.some(item=>item.id===p.id))) {
+      const item=itemById.get(portion.id)!;
+      const quantity = original[portion.source][portion.slot]!.quantity;
       if (!quantity) continue;
-      const remaining = quantity - this.ingredients.filter(id => id === item.id).length;
+      const remaining = quantity - this.portions.filter(p=>p.source===portion.source && p.slot===portion.slot).length;
       const add = button('', () => {
         if (this.ingredients.length >= 4 || remaining <= 0) return;
-        this.ingredients.push(item.id);
+        this.ingredients.push(item.id); this.portions.push({...portion});
         this.steps.push({method:this.method,at:this.actions.length});
         this.result = undefined;
         this.mixing = 0;
         render();
       }, 'ingredient-choice');
       const ingredientIcon=node('span','ingredient-tray');ingredientIcon.append(sprite(item.icon));
-      const label=node('span','ingredient-name',item.name);
+      const label=node('span','ingredient-name',item.name+' · '+(portion.source==='bag'?'Сумка':'Сундук')+' · чистота '+portion.batch?.purity);
       const stock=node('strong','ingredient-count',String(Math.max(0,remaining)));
       add.append(ingredientIcon,label,stock);
       const chosen=this.ingredients.filter(id=>id===item.id).length;if(chosen)add.dataset.chosen=String(chosen);
@@ -106,7 +127,7 @@ export class BrewView {
       const id = this.ingredients[index];
       const picked = id ? itemById.get(id)! : undefined;
       const slot = button('', () => {
-        this.ingredients.splice(index, 1); this.steps.splice(index,1);
+        this.ingredients.splice(index, 1); this.portions.splice(index,1); this.steps.splice(index,1);
         this.mixing = 0;
         render();
       }, 'inventory-slot');
@@ -124,7 +145,7 @@ export class BrewView {
     stage.append(stageLine,meter);
     const feedback=reaction.stage===4?'Реакция завершилась. Можно разлить настой.':!this.base?'Добавьте жидкую основу.':!this.ingredients.length?'Выберите компоненты.':reaction.toxicity>15?'Над котлом темнеет дым.':reaction.temperature<reaction.target-9?'Смесь остывает. Усильте нагрев.':reaction.temperature>reaction.target+9?'Крупные пузыри. Убавьте нагрев.':'Жидкость светится ровно.';
     const signal=node('p','brew-feedback',feedback);signal.setAttribute('role','status');signal.dataset.reaction=cauldron.dataset.reaction;
-    center.append(cauldron,selection,signal,stage);
+    center.append(cauldron,selection,signal,stage,node('p','alchemy-muted','Температура жидкости · '+Math.round(reaction.temperature)+'°'));
 
     const settings = node('section', 'brew-settings');
     const parameters = node('div', 'brew-parameters');
@@ -134,7 +155,7 @@ export class BrewView {
     const base = node('select');
     base.add(new Option('Выберите основу', ''));
     for (const item of bases) {
-      const quantity = countItem(progress.bag, item.id);
+      const quantity = countItem(combined,item.id);
       const option = new Option(`${item.id==='water'?'Вода':item.name} · ${quantity}`, item.id);
       option.disabled = !quantity;
       base.add(option);
@@ -150,7 +171,7 @@ export class BrewView {
 
     const heat = node('label', 'brew-field');
     const temperature = node('output');
-    const label = node('span', 'brew-field-title', 'Нагрев');
+    const label = node('span', 'brew-field-title', 'Интенсивность огня');
     label.append(temperature);
     const slider = node('input');
     slider.type = 'range';
@@ -204,14 +225,14 @@ export class BrewView {
     if (!progress.discovered.length) {
       const guide = !this.base ? '1. Выберите воду как основу.' : this.ingredients.length < 2 ?
         '2. Возьмите серебролист и янтарную смолу из сундука, затем добавьте их в котёл.' :
-        !this.actions.length ? '3. Поставьте умеренный нагрев, перемешайте и нажмите «Наблюдать реакцию».' :
+        !this.actions.length ? '3. Поставьте умеренный нагрев, перемешайте и нажмите «Продолжить реакцию».' :
         reaction.stage<4 ? '4. Следите за дымом и пузырьками. Регулируйте нагрев и мешалку между наблюдениями.' :
         '5. Реакция завершена. Нажмите «Сварить», чтобы разлить настой.';
       const tutorial=node('details','brew-tutorial');
       tutorial.append(node('summary','','Помощь · первый настой'),node('p','',guide));parameters.append(tutorial);
       center.append(node('p','brew-guide',guide));
     }
-    const advance = iconButton('eye','Наблюдать реакцию', () => {
+    const advance = iconButton('eye','Продолжить реакцию', () => {
       this.actions.push({ heat: this.temperature, stir: this.mixing });
       render();
     });
@@ -236,7 +257,10 @@ export class BrewView {
       if(!matchMedia('(prefers-reduced-motion: reduce)').matches) whirl.animate([{transform:'scaleX(.25)',opacity:.2},{transform:'scaleX(1)',opacity:1},{transform:'scaleX(.7)',opacity:.4}],340);
     });
     stir.disabled = !this.base || !this.ingredients.length;
-    const finish = iconButton('vial','Сварить', () => brew(this.input()), 'alchemy-primary');
+    const finish = iconButton('vial',reaction.stage===4?'Разлить зелье':'Разлить досрочно', () => {
+      if(reaction.stage<4&&!confirm('Реакция не завершена. Качество может снизиться. Разлить досрочно?'))return;
+      brew(this.input());
+    }, 'alchemy-primary');
     finish.setAttribute('aria-label', 'Сварить зелье');
     const enough = this.ingredients.every(id => countItem(progress.bag, id) >= this.ingredients.filter(other => other === id).length);
     finish.disabled = !this.actions.length || !this.base || countItem(progress.bag, this.base) < 1 || this.ingredients.length < 2 || !enough;
@@ -249,6 +273,11 @@ export class BrewView {
       parameters.append(node('p', 'alchemy-muted', `Известный рецепт · ${itemById.get(recipe.product)!.name}${this.baseRecipe ? ' · можно добавить компонент для авторского настоя' : ''}`));
     }
     updateProcess();
+    if(!this.cooking){
+      const start=iconButton('cauldron','Начать приготовление',()=>{this.cooking=true;task('prepared');render();},'alchemy-primary');
+      start.disabled=!this.base||this.ingredients.length<2;
+      shelf.append(start); center.hidden=true; actions.hidden=true; heat.hidden=true;
+    }
     workbench.append(shelf, center, settings);
     return workbench;
   }

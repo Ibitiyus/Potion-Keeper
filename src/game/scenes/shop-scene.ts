@@ -1,3 +1,4 @@
+import { guide, task } from '../../ui/guide.ts';
 import Phaser from 'phaser';
 import { AlchemyPanels } from '../../ui/alchemy/panels.ts';
 import { starterSupplies } from '../alchemy/brewing.ts';
@@ -149,6 +150,7 @@ export class ShopScene extends Phaser.Scene {
       if (document.hidden) audio.update(0, false, 'clear', false, 0);
     });
     this.ui.bindInventory(() => this.alchemyPanels.open('bag'));
+    guide(action=>{const station=this.candidates.find(o=>o.action===action);if(station)this.tapWorld(station,0);},Boolean(position));
     this.ui.ready(Boolean(position));
   }
 
@@ -360,7 +362,7 @@ export class ShopScene extends Phaser.Scene {
     this.session.objects[target.id] = (this.session.objects[target.id] ?? 0) + 1;
     this.session.audio.effect();
     const panel=panelForAction(target.action);
-    if(panel){ this.ui.openAlchemy(()=>this.alchemyPanels.open(panel));return; }
+    if(panel){ if(panel==='cauldron')task('cauldron');if(panel==='grimoire')task('book');this.ui.openAlchemy(()=>this.alchemyPanels.open(panel));return; }
     if(target.action==='cat'){this.cat.greet();this.ui.showNotice(target);return;}
     if(target.action==='fire'){this.ui.showNotice(target);return;}
     this.ui.openObject(target);

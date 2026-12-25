@@ -25,6 +25,7 @@ export interface AlchemyProgress {
 }
 
 export interface BrewInput {
+  portions?: import('./workbench.ts').Portion[];
   recordedQuality?: number; // Historical score, never used to calculate the next brew.
   baseRecipe?: string;
   base: string;

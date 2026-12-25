@@ -1,3 +1,5 @@
+import { task } from '../guide.ts';
+import { brewAtBench } from '../../game/alchemy/workbench.ts';
 import { priceOf, purchase, supplyIds, type Grade } from '../../game/systems/supplier.ts';
 import { brew, quickBrew, qualityLabel } from '../../game/alchemy/brewing.ts';
 import type { AlchemyProgress, BrewResult } from '../../game/alchemy/brewing.ts';
@@ -61,7 +63,7 @@ export class AlchemyPanels {
   private readonly render = (): void => {
     const { alchemy, trade, gold } = this.session;
     const tabs = this.tabs.length > 1 ? this.tabs.map(panel => pressed(iconButton(panel, shortLabels[panel] ?? labels[panel], () => {
-      this.panel = panel;
+      this.panel = panel; if(panel==='grimoire')task('book');
       this.switchPanel();
     }), this.panel === panel)) : [];
     this.title.replaceChildren(glyph(this.panel),document.createTextNode(labels[this.panel]));
@@ -101,7 +103,12 @@ export class AlchemyPanels {
       this.content.replaceChildren(shop);
     } else if (this.panel === 'cauldron') {
       this.content.replaceChildren(this.cauldron.render(alchemy, this.render, input => {
-        if (!this.busy) void this.finish(alchemy, brew(alchemy, input, trade.upgrades.includes('cauldron'), trade.upgrades));
+        if(this.busy)return;
+        const source = (['bag','chest'] as const).find(c=>alchemy[c].some(s=>s?.id===input.base));
+        const slot = source ? alchemy[source].findIndex(s=>s?.id===input.base) : -1;
+        const result = input.portions && source ? brewAtBench(alchemy,{source,slot,id:input.base,method:'whole'},input.portions,input,trade.upgrades.includes('cauldron'),trade.upgrades)
+          : brew(alchemy,input,trade.upgrades.includes('cauldron'),trade.upgrades);
+        void this.finish(alchemy,result);
       }, trade.upgrades.includes('cauldron'), trade.upgrades));
     } else if (this.panel === 'grimoire') {
       this.content.replaceChildren(this.grimoire.render(alchemy, this.render, recipe => {
@@ -142,7 +149,7 @@ export class AlchemyPanels {
     await this.commit(previous, result.progress, message, () => {
       if (this.panel === 'cauldron') {
         this.cauldron.reset();
-        this.cauldron.result = potion;
+        task('brewed');this.cauldron.result = potion;
         this.cauldron.analysis = result.analysis;
       }
     }, this.session.gold, { quality, discovered: result.discovered,
@@ -150,8 +157,14 @@ export class AlchemyPanels {
   }
 
   private async commitCommerce(previousTrade: TradeState, previousAlchemy: AlchemyProgress, next: TradeContext, success: string): Promise<void> {
-    await this.runCommit(() => this.session.commitTrade(previousTrade, next.trade, previousAlchemy, next.alchemy,
-      this.position(), next.gold), success);
+    await this.runCommit(async () => {
+      const oldGold=this.session.gold;
+      const ok=await this.session.commitTrade(previousTrade,next.trade,previousAlchemy,next.alchemy,this.position(),next.gold);
+      if(ok){if(next.trade.status==='open')task('opened');
+        if(next.gold>oldGold)task('sold');
+        if(next.alchemy.bag!==previousAlchemy.bag && next.gold<oldGold)task('bought');}
+      return ok;
+    }, success);
   }
 
   private async endDay(): Promise<void> {

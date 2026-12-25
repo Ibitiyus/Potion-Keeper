@@ -91,7 +91,7 @@ test('specific reaction properties affect market value and order fitness; altern
   const {c,order,index,potion}=fixture();
   const stats=potion.potion, good={...potion,potion:{...stats,details:{purity:95,stability:95,toxicity:0,saturation:75}}};
   const bad={...potion,potion:{...stats,details:{purity:30,stability:20,toxicity:75,saturation:75,sideEffect:'drowsy'}}};
-  assert.ok(marketValue(good)>marketValue(bad)); 
+  assert.ok(marketValue(good)>marketValue(bad));
   const safe={...order,type:'safe',safe:true};
   const offer=(stack,o,p)=>quoteOffer({...c,trade:{...c.trade,orders:[o]},alchemy:{...c.alchemy,bag:[stack]}},o.id,'bag',0,p,480);
   assert.ok(offer(good,safe,100).accepted);assert.equal(offer(bad,safe,70).accepted,false);

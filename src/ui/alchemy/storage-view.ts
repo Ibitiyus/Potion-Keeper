@@ -59,6 +59,7 @@ export class StorageView {
 
     const grid = node('div', 'inventory-grid');
     slots.forEach((stack, index) => {
+      if(!stack&&!this.moving)return;
       const item = stack && itemById.get(stack.id)!;
       if (this.filter !== 'all' && item?.category !== this.filter) return;
       const slot = pressed(button('', () => {
@@ -132,7 +133,7 @@ export class StorageView {
           update();
         }));
         if (chestAccess) {
-          const label = other === 'bag' ? 'В инвентарь' : 'В сундук';
+          const label = other === 'bag' ? 'Взять' : 'Убрать в сундук';
           const transfer = (quantity: number) => {
             const result = transferStack(slots, progress[other], selected, quantity);
             if (!result) {
@@ -140,6 +141,7 @@ export class StorageView {
               return;
             }
             this.cancelSelection();
+            window.dispatchEvent(new CustomEvent('keeper-task',{detail:'stock'}));
             commit(progress, { ...progress, [this.container]: result[0], [other]: result[1] }, 'Предметы перенесены.');
           };
           actions.append(button(label, () => transfer(this.amount)));
