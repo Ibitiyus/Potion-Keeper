@@ -2,7 +2,7 @@ import { categories, itemById } from '../../game/alchemy/catalog.ts';
 import type { Category } from '../../game/alchemy/catalog.ts';
 import type { AlchemyProgress } from '../../game/alchemy/brewing.ts';
 import { moveStack, sortSlots, transferStack } from '../../game/alchemy/inventory.ts';
-import { button, describe, node, pressed, sprite } from './elements.ts';
+import { button, describe, node, pressed, sprite, iconButton, quantityControl } from './elements.ts';
 
 type Container = 'bag' | 'chest';
 type Commit = (previous: AlchemyProgress, next: AlchemyProgress, success: string) => void;
@@ -26,7 +26,7 @@ export class StorageView {
     this.amount = 1;
   }
 
-  render(progress: AlchemyProgress, chestAccess: boolean, update: () => void, commit: Commit, status: (text: string) => void): HTMLElement {
+  render(progress: AlchemyProgress, chestAccess: boolean, update: () => void, commit: Commit, status: (text: string) => void, analyzer=false): HTMLElement {
     const board = node('div', 'storage-board');
     const slots = progress[this.container];
     const other = this.container === 'bag' ? 'chest' : 'bag';
@@ -38,8 +38,8 @@ export class StorageView {
     const toolbar = node('div', 'alchemy-toolbar');
     const occupied = slots.filter(Boolean).length;
     if (chestAccess) {
-      toolbar.append(pressed(button('Инвентарь', () => chooseContainer('bag')), this.container === 'bag'),
-        pressed(button('Сундук', () => chooseContainer('chest')), this.container === 'chest'));
+      toolbar.append(pressed(iconButton('bag','Инвентарь', () => chooseContainer('bag')), this.container === 'bag'),
+        pressed(iconButton('chest','Сундук', () => chooseContainer('chest')), this.container === 'chest'));
     }
     const filter = node('select');
     filter.setAttribute('aria-label', 'Категория предметов');
@@ -52,16 +52,14 @@ export class StorageView {
       this.cancelSelection();
       update();
     });
-    toolbar.append(filter, button('Сортировать', () => {
+    toolbar.append(filter, iconButton('sort','Сортировать', () => {
       this.cancelSelection();
       commit(progress, { ...progress, [this.container]: sortSlots(slots) }, 'Предметы отсортированы.');
     }), node('span', 'alchemy-muted', `${occupied}/${slots.length}`));
 
     const grid = node('div', 'inventory-grid');
-    const ordered=slots.map((stack,index)=>({stack,index}));
-    if(!this.moving)ordered.sort((a,b)=>(a.stack?.id??'').localeCompare(b.stack?.id??''));
-    ordered.forEach(({stack,index}) => {
-      if (!stack && !this.moving) return;
+    slots.forEach((stack, index) => {
+      if(!stack&&!this.moving)return;
       const item = stack && itemById.get(stack.id)!;
       if (this.filter !== 'all' && item?.category !== this.filter) return;
       const slot = pressed(button('', () => {
@@ -91,7 +89,7 @@ export class StorageView {
       slot.setAttribute('aria-label', stack ? `${item?.name}, ${stack.quantity} шт., ячейка ${index + 1}`
         : `Пустая ячейка ${index + 1}`);
       if (item && stack) {
-        slot.append(sprite(item.icon), node('span','slot-name',item.name), node('span', 'slot-count', String(stack.quantity)));
+        slot.append(sprite(item.icon), node('span', 'slot-count', String(stack.quantity)));
       }
       grid.append(slot);
     });
@@ -101,7 +99,8 @@ export class StorageView {
     const selected = this.selected;
     const stack = selected === undefined ? null : slots[selected];
     if (stack && selected !== undefined) {
-      detail.append(describe(stack));
+      const description=describe(stack,analyzer);
+      const heading=description.querySelector('.item-heading');if(heading)detail.append(heading);
       if (this.moving) {
         detail.append(node('p', 'alchemy-muted', this.moving === 'move' ? 'Выберите ячейку назначения.'
           : `Выберите ячейку для ${this.amount} шт.`), button('Отменить перенос', () => {
@@ -109,7 +108,7 @@ export class StorageView {
           update();
         }));
       } else {
-        const actions = node('div', 'alchemy-toolbar');
+        const actions = node('div', 'alchemy-toolbar storage-actions');
         const amount = node('input');
         amount.type = 'number';
         amount.inputMode = 'numeric';
@@ -118,14 +117,13 @@ export class StorageView {
         amount.value = String(this.amount);
         amount.setAttribute('aria-label', 'Количество для разделения или переноса');
         amount.addEventListener('input', () => { this.amount = amount.valueAsNumber; });
-        if (stack.quantity > 1) actions.append(amount);
-        const more=node('details'); more.append(node('summary','','Дополнительные действия'));actions.append(more);
-        more.append(button('Переместить', () => {
+        if (stack.quantity > 1) actions.append(quantityControl(amount));
+        actions.append(button('Переместить', () => {
           this.filter = 'all';
           this.moving = 'move';
           update();
         }));
-        if (stack.quantity > 1) more.append(button('Разделить', () => {
+        if (stack.quantity > 1) actions.append(button('Разделить', () => {
           if (!Number.isInteger(this.amount) || this.amount < 1 || this.amount >= stack.quantity) {
             status('Введите число меньше размера стака.');
             return;
@@ -143,14 +141,15 @@ export class StorageView {
               return;
             }
             this.cancelSelection();
+            window.dispatchEvent(new CustomEvent('keeper-task',{detail:'stock'}));
             commit(progress, { ...progress, [this.container]: result[0], [other]: result[1] }, 'Предметы перенесены.');
           };
-          if (stack.quantity > 1) actions.append(button('1', () => { this.amount = 1; amount.value = '1'; }), button('Максимум', () => { this.amount = stack.quantity; amount.value = String(this.amount); }));
-          actions.append(button(label, () => transfer(this.amount), 'alchemy-primary'));
-
+          actions.append(button(label, () => transfer(this.amount)));
+          if (stack.quantity > 1) actions.append(button(`${label} весь стак`, () => transfer(stack.quantity)));
         }
         detail.append(actions);
       }
+      detail.append(description);
     } else {
       detail.append(node('p', 'alchemy-muted', 'Коснитесь предмета, чтобы увидеть его свойства и доступные действия.'));
     }

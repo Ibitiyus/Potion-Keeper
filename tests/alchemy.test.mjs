@@ -126,8 +126,10 @@ test('v1 save migration preserves world and provisions the chest; a v2 reload ca
   const legacy = { version: 1, day: 8, minute: 820.25, position: { x: 120, y: 180 },
     gold: 70, volume: .4, objects: { bed: 6 } };
   const migrated = migrateSave(legacy);
-  const { alchemy, revision, ...world } = migrated;
-  assert.deepEqual(world, { ...legacy, version: 3 });
+  const { alchemy, revision, trade, ...world } = migrated;
+  assert.equal(trade.startGold, legacy.gold);
+  assert.equal(trade.day, legacy.day);
+  assert.deepEqual(world, { ...legacy, version: 4 });
   assert.equal(revision, 0);
   assert.equal(alchemy.bag.length, 24);
   assert.equal(countItem(alchemy.chest, 'water'), 24);
@@ -144,7 +146,10 @@ test('v2 snapshots preserve brewed variants, recipe history, and property discov
   assert.ok(result.ok);
   const snapshot = { version: 2, revision: 4, day: 1, minute: 480, position: { x: 386, y: 244 },
     gold: 0, volume: .6, objects: {}, alchemy: result.progress };
-  assert.deepEqual(migrateSave(JSON.parse(JSON.stringify(snapshot))), { ...snapshot, version: 3 });
+  const migrated = migrateSave(JSON.parse(JSON.stringify(snapshot)));
+  const { trade, ...rest } = migrated;
+  assert.equal(trade.startGold, snapshot.gold);
+  assert.deepEqual(rest, { ...snapshot, version: 4 });
 });
 
 test('legacy ingredient stacks migrate without losing quantity and different purity stays separate', () => {
@@ -159,4 +164,29 @@ test('legacy ingredient stacks migrate without losing quantity and different pur
   assert.equal(added[0].quantity, 3);
   assert.equal(added[1].quantity, 3);
   assert.equal(addItems(added, { ...stack, batch: { ...stack.batch, stability: 101 } }), undefined);
+});
+
+test('v3 migration preserves purchases, gold and researched potion; v4 supports expanded chest and guarded trade', async () => {
+  const { newTrade, buyUpgrade, validTrade } = await import('../src/game/systems/trade.ts');
+  const state = newAlchemy();
+  for (const id of ['water', 'silverleaf', 'amber-resin']) state.bag = addItems(state.bag, { id, quantity: 2 });
+  const result = brew(state, correct);
+  assert.ok(result.ok);
+  const old = { version: 3, revision: 42, day: 6, minute: 820.25, position: { x: 265, y: 245 },
+    gold: 500, volume: .6, objects: { counter: 1 }, alchemy: { ...result.progress, purchases: [{ day: 6, id: 'water', grade: 'common', cost: 1 }] } };
+  const migrated=migrateSave(JSON.parse(JSON.stringify(old)));
+  assert.equal(migrated.version,4);
+  assert.equal(migrated.revision,42);
+  assert.equal(migrated.gold,500);
+  assert.deepEqual(migrated.alchemy,old.alchemy);
+  assert.deepEqual(migrated.trade,newTrade(6,500));
+  const expanded=buyUpgrade({trade:migrated.trade,alchemy:migrated.alchemy,gold:migrated.gold},'chest');
+  assert.ok(expanded.ok);
+  const saved={...migrated,trade:expanded.trade,alchemy:expanded.alchemy,gold:expanded.gold};
+  assert.ok(validTrade(saved.trade));
+  assert.equal(saved.alchemy.chest.length,48);
+  assert.ok(validSave(saved));
+  assert.deepEqual(migrateSave(JSON.parse(JSON.stringify(saved))),saved);
+  assert.equal(validSave({...saved,alchemy:{...saved.alchemy,chest:saved.alchemy.chest.slice(0,24)}}),false);
+  assert.equal(validSave({...saved,trade:{...saved.trade,day:7}}),false);
 });

@@ -1,210 +1,617 @@
-.inventory-mark {
-  width: 21px;
-  height: 19px;
-  border: 2px solid currentColor;
-  background:
-    linear-gradient(currentColor, currentColor) 50% 0 / 2px 100%,
-    linear-gradient(currentColor, currentColor) 0 50% / 100% 2px;
-  background-repeat: no-repeat;
-}
-@media (any-pointer: coarse) and (orientation: landscape) {
-  .hud-menu { gap: clamp(6px, 1.1vw, 10px); }
-  .hud .shop-status { max-width: calc(100% - 3 * clamp(44px, var(--action-size) - 20px, 80px) - 48px); flex-wrap: wrap; }
-}
+/* Hand-cut bronze fittings, leather/wood, vellum. No rounded web widgets. */
 .alchemy-dialog {
-  box-sizing: border-box;
-  width: min(920px, calc(100dvw - var(--left-safe) - var(--right-safe) - 24px));
-  height: min(630px, calc(100dvh - var(--top-safe) - var(--bottom-safe) - 20px));
-  max-width: none;
-  max-height: none;
-  margin: auto;
-  inset: var(--top-safe) var(--right-safe) var(--bottom-safe) var(--left-safe);
-  padding: 0;
-  border: 1px solid #ba8f5c;
-  box-shadow: inset 0 0 0 3px #4e3229, 0 14px 60px #101016;
-  background: repeating-linear-gradient(0deg, #30251f, #30251f 27px, #2c211d 28px, #2c211d 29px);
-  color: #f0dfc3;
-  font: 16px/1.45 system-ui, sans-serif;
-  overflow: hidden;
-  touch-action: auto;
-  user-select: text;
+  --ink:#f3e5b9;
+  --dim:#c7bc92;
+  --deep:#181b18;
+  --wood:#302a22;
+  --wood-light:#49392a;
+  --brass:#ad8249;
+  --gold:#e5bc75;
+  --teal:#42675b;
+  --edge:#171b16;
+  --pixel:var(--pixel-font, "Courier New", monospace);
+  box-sizing:border-box;
+  width:min(1136px,calc(100dvw - var(--left-safe,0px) - var(--right-safe,0px) - 16px));
+  height:min(744px,calc(100dvh - var(--top-safe,0px) - var(--bottom-safe,0px) - 16px));
+  max-width:none; max-height:none; margin:auto;
+  inset:var(--top-safe,0px) var(--right-safe,0px) var(--bottom-safe,0px) var(--left-safe,0px);
+  padding:4px;
+  border:3px solid #352719;
+  outline:2px solid #1d1714;
+  box-shadow:inset 0 0 0 2px var(--gold), inset 0 0 0 4px #715237, 0 0 0 2px #947344, 7px 8px #111311c7;
+  background:#72583b;
+  color:var(--ink);
+  font:500 15px/1.35 system-ui,sans-serif;
+  overflow:hidden; touch-action:auto;
+  user-select:text;
 }
-.alchemy-dialog[open] { display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; }
-.alchemy-dialog::backdrop { background: #101015d9; }
-.alchemy-header, .alchemy-nav, .alchemy-status { padding: 8px 14px; }
+.alchemy-dialog[open] {display:grid; grid-template-rows:auto auto minmax(0,1fr) auto;}
+.alchemy-dialog::backdrop {background:#0d1412c9;}
+.alchemy-dialog *, .alchemy-dialog *::before, .alchemy-dialog *::after {box-sizing:border-box;}
+.alchemy-header, .alchemy-nav, .alchemy-status {padding:5px 10px;}
 .alchemy-header {
-  background: linear-gradient(90deg, #493025, #2c221f);
-  border-bottom: 1px solid #855b40;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  background:#30271e;
+  border-bottom:3px double var(--brass);
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  min-height:47px;
+  grid-row:1;
 }
-.alchemy-header h2 { margin: 0; color: #f2d5a2; font: 26px/1.1 Georgia, serif; }
-.alchemy-nav, .alchemy-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.alchemy-nav { background: #241d1c; border-bottom: 1px solid #614b39; }
-.alchemy-content { overflow: auto; overscroll-behavior: contain; padding: 12px 14px 16px; }
-.alchemy-status { background: #221c1b; border-top: 1px solid #614b39; color: #f0d19e; }
-.alchemy-status:empty { padding: 2px; }
-.alchemy-dialog button, .alchemy-dialog select, .alchemy-dialog input {
-  min-height: 44px;
-  min-width: 44px;
-  font: inherit;
+.alchemy-header h2 {
+  margin:0; color:var(--gold); font:700 clamp(16px,2.1vw,25px)/1.1 var(--pixel);
+  letter-spacing:-.03em; text-shadow:2px 2px #1c1814;
+  display:flex; align-items:center; gap:8px;
 }
-.alchemy-dialog button, .alchemy-dialog select, .alchemy-dialog input[type="number"] {
-  padding: 5px 9px;
-  color: #f0dfc3;
-  border: 1px solid #916544;
-  background: #352820;
-  border-radius: 4px;
+.alchemy-dialog .alchemy-close {min-width:44px; margin:-2px; padding:2px; color:#edcdb0; background:#69453b;}
+.alchemy-nav, .alchemy-toolbar {display:flex; flex-wrap:wrap; align-items:center; gap:6px;}
+.alchemy-nav {
+  grid-row:2; flex-wrap:nowrap; padding:4px 8px;
+  overflow-x:auto; scrollbar-width:thin;
+  background:#211e18; border-bottom:2px solid #584732;
 }
-.alchemy-dialog input[type="range"] { margin: 0; accent-color: #e4ad6d; width: 100%; }
-.alchemy-dialog button[aria-pressed="true"], .alchemy-dialog button:active {
-  border-color: #ffce8c;
-  background: #674333;
+.alchemy-nav[hidden] {display:none;}
+.alchemy-dialog .alchemy-nav button {flex:1 0 auto; justify-content:center; padding:4px 8px; min-height:44px;}
+.alchemy-content {
+  grid-row:3; overflow:auto; overscroll-behavior:contain;
+  padding:10px;
+  background:
+    repeating-linear-gradient(90deg,transparent 0 68px,#73583c30 68px 70px,#171b1633 70px 72px),
+    #292820;
+  scrollbar-color:#997544 #201d17;
+  scrollbar-width:thin;
 }
-.alchemy-dialog button:disabled { opacity: .48; cursor: default; }
-.alchemy-dialog .alchemy-primary { background: #d3a66d; color: #251817; border-color: #f2c487; font-weight: 650; }
-.alchemy-dialog .alchemy-primary:active { background: #f2c487; }
-.alchemy-dialog button:focus-visible, .alchemy-dialog input:focus-visible, .alchemy-dialog select:focus-visible {
-  outline: 2px solid #ffce8c;
-  outline-offset: 2px;
+.alchemy-status {grid-row:4; background:#24291e; border-top:2px solid #716040; color:#e7d7a4;font-size:13px;}
+.alchemy-status:empty {padding:0; border-top:0;}
+/* 44px minimum pointer targets, sharp beveled texture and square rivets. */
+.alchemy-dialog button, .alchemy-dialog select, .alchemy-dialog input {min-height:44px;min-width:44px;font:inherit;}
+.alchemy-dialog button, .alchemy-dialog select, .alchemy-dialog input:not([type="range"]) {
+  border-radius:0; border:2px solid #a17b49;
+  box-shadow:inset 2px 2px #ead19a26, inset -2px -2px #0f14113f, 0 2px #161912;
+  color:var(--ink); background:#43382a;
+  padding:5px 10px; max-width:100%;
 }
-.alchemy-muted { color: #e0cba9; }
-.alchemy-dialog h3 { margin: 0 0 7px; color: #f2d5a2; font: 21px/1.15 Georgia, serif; }
-.alchemy-dialog p { margin: 6px 0; }
-.alchemy-pixel { image-rendering: pixelated; object-fit: contain; flex-shrink: 0; }
-.item-heading { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.item-heading h3 { margin: 0; }
+.alchemy-dialog button {display:inline-flex; align-items:center; justify-content:center; gap:5px; font-weight:650; cursor:pointer; touch-action:manipulation;}
+.alchemy-dialog button[aria-pressed="true"], .alchemy-dialog button:active {border-color:#f1ce7f;background:#48665a;color:#fff4d0;}
+.alchemy-dialog button:disabled {opacity:.48;cursor:default;}
+.alchemy-dialog .alchemy-primary {background:#58775d;color:#fff2c2;border-color:#e6c477;text-shadow:1px 1px #253627;font-weight:750;}
+.alchemy-dialog .alchemy-primary:active {background:#799873;}
+.alchemy-dialog button:focus-visible, .alchemy-dialog input:focus-visible, .alchemy-dialog select:focus-visible {outline:2px solid #ffde8a;outline-offset:2px;}
+.alchemy-dialog input[type="range"] {display:block;width:100%;margin:0;accent-color:var(--gold);}
+.alchemy-dialog input[type="range"]::-webkit-slider-thumb {width:24px;height:24px;}
+.alchemy-dialog h3 {margin:0 0 7px;color:var(--gold);font:700 17px/1.15 var(--pixel);letter-spacing:-.04em;}
+.alchemy-dialog h4 {margin:2px 0 5px;}
+.alchemy-dialog p {margin:4px 0;overflow-wrap:anywhere;}
+.alchemy-muted {color:var(--dim);}
+.alchemy-pixel {image-rendering:pixelated;object-fit:contain;flex-shrink:0;}
+.ui-glyph {width:18px;height:18px;flex-shrink:0;display:block;shape-rendering:crispEdges;color:var(--gold);}
+.alchemy-primary .ui-glyph {color:#ffeac0;}
+.item-heading {display:flex;align-items:center;gap:8px;min-width:0;}
+.item-heading h3 {margin:0;}
+.item-heading > .alchemy-pixel {width:40px;height:40px;}
 .storage-board {
-  display: grid;
-  grid-template-columns: minmax(240px, 1.15fr) minmax(195px, 1fr);
-  gap: 12px;
-  align-items: start;
+  display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:10px;align-items:start;
 }
-.storage-board > .alchemy-toolbar { grid-column: 1 / -1; }
-.inventory-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 5px; }
+.storage-board > .alchemy-toolbar {grid-column:1/-1;background:#1f241d;border:2px solid #786140;padding:5px;}
+.inventory-grid {
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:4px;
+  border:2px solid #775736;padding:5px;background:#1c211b;
+}
 .alchemy-dialog .inventory-slot {
-  position: relative;
-  display: grid;
-  place-items: center;
-  height: 56px;
-  min-width: 48px;
-  padding: 0;
-  background: radial-gradient(ellipse at center, #46352c, #271d1a 92%);
+  position:relative;display:grid;place-items:center;min-width:44px;min-height:44px;height:54px;padding:2px;
+  background:#292d24;box-shadow:inset 2px 2px #151b17,inset -2px -2px #5e5039;
+  border:2px solid #756044;
 }
-.alchemy-dialog .inventory-slot[aria-pressed="true"] { background: #5b4534; }
-.slot-count {
-  position: absolute;
-  bottom: 1px;
-  right: 3px;
-  font-weight: 650;
-  text-shadow: 1px 1px #201717, -1px -1px #201717;
+.alchemy-dialog .inventory-slot[aria-pressed="true"] {background:#4b6c56;border-color:#efcf85;box-shadow:inset 0 0 0 2px #af9254;}
+.inventory-slot .alchemy-pixel {width:40px;height:40px;}
+.slot-count {position:absolute;bottom:1px;right:3px;font-weight:700;font-family:var(--pixel);text-shadow:1px 1px #181611,-1px -1px #181611;}
+.storage-detail,.brew-shelf,.brew-settings,.brew-center,.trade-card,.trade-bar,.trade-empty {
+  min-width:0;background:#211f19;border:2px solid #715b3d;box-shadow:inset 2px 2px #523f2e,inset -2px -2px #161b15;
+  padding:9px;
 }
-.storage-detail, .grimoire-card, .brew-shelf, .brew-settings {
-  padding: 10px;
-  border: 1px solid #7f5a41;
-  background: linear-gradient(160deg, #503a2e, #362820 76%);
-  min-width: 0;
-}
-.storage-detail input { width: 64px; }
+.storage-detail {position:sticky;top:0;}
+.storage-detail input{width:60px;}
+.storage-detail .item-heading {border-bottom:2px solid #856845;padding-bottom:5px;}
+.quantity-control {display:inline-flex;align-items:stretch;gap:3px;max-width:100%;}
+.quantity-control input {width:66px;min-width:48px;text-align:center;padding:3px !important;appearance:textfield;}
+.quantity-control input::-webkit-inner-spin-button,.quantity-control input::-webkit-outer-spin-button {appearance:none;}
+.alchemy-dialog .quantity-control button {padding:0;font:700 20px/1 var(--pixel);}
 .brew-workbench {
-  display: grid;
-  grid-template-columns: minmax(128px, 1fr) minmax(108px, .75fr) minmax(155px, 1.1fr);
-  gap: 9px;
-  align-items: start;
+  display:grid;grid-template-columns:minmax(112px,.85fr) minmax(124px,.85fr) minmax(220px,1.5fr);
+  gap:8px;align-items:stretch;height:100%;
 }
-.ingredient-list { display: grid; gap: 5px; }
-.ingredient-choice { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 5px; text-align: left; }
-.ingredient-choice .alchemy-pixel { width: 28px; height: 28px; }
-.ingredient-choice strong { color: #f0cf96; }
-.brew-center { text-align: center; min-width: 0; }
-.brew-settings { display: grid; gap: 6px; }
-.brew-parameters { display: grid; align-content: start; gap: 3px; }
-.brew-actions { display: flex; flex-wrap: wrap; gap: 5px; }
-.brew-actions output { flex-basis: 100%; }
-.brew-actions button { flex: 1; padding-inline: 5px; }
-.brew-field { display: grid; gap: 2px; }
-.brew-field-title { display: flex; justify-content: space-between; gap: 5px; }
-.brew-field output { color: #f3cb8b; }
-.brew-selection { display: grid; max-width: 226px; margin: auto; grid-template-columns: repeat(2, minmax(48px, 1fr)); gap: 5px; }
-.brew-result { border-top: 1px solid #ae8157; margin-top: 4px; padding-top: 8px; }
-.brew-result .item-detail, .grimoire-card {
-  background: linear-gradient(145deg, #e1c79a, #c0a475);
-  color: #30221d;
+.brew-shelf,.brew-center,.brew-parameters {overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;}
+.ingredient-list {display:grid;gap:4px;}
+.alchemy-dialog .ingredient-choice {
+  display:grid;grid-template-columns:32px minmax(0,1fr) auto;align-items:center;gap:4px;text-align:left;
+  justify-content:start;padding:4px;background:#382d23;
 }
-.brew-result .item-detail { padding: 8px; }
-.brew-result .alchemy-muted, .grimoire-card .alchemy-muted { color: #48362c; }
-.grimoire-card h3 { color: #472e24; }
-.grimoire-pages { display: grid; margin-top: 10px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 8px; }
-.grimoire-summary { grid-column: 1 / -1; }
-.brew-cauldron { --brew-heat: .5; --brew-hue: 150; position: relative; width: min(100%, 152px); aspect-ratio: 1; margin: 0 auto; isolation: isolate; }
-.brew-cauldron .alchemy-pixel { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
-.brew-glow { position: absolute; inset: 50% 5% 0; background: radial-gradient(ellipse, #df723e8c, transparent 70%); opacity: var(--brew-heat); }
+.ingredient-choice .alchemy-pixel {width:32px;height:32px;}
+.ingredient-choice span {overflow-wrap:anywhere;line-height:1.15;}
+.ingredient-choice strong {color:#fde09d;}
+.brew-center {text-align:center;background:#232d24;}
+.brew-center h3 {margin-bottom:3px;}
+.brew-settings {display:grid;grid-template-rows:minmax(0,1fr) auto;overflow:hidden;padding:7px;gap:6px;}
+.brew-parameters {display:flex;flex-direction:column;align-items:stretch;gap:5px;min-height:0;}
+.brew-parameters > * {flex:none;}
+.brew-actions {
+  display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#2c3325;
+  padding:4px;border:2px solid #79663e;
+}
+.brew-actions button {padding:5px;line-height:1.15;}
+.brew-actions output {grid-column:1/-1;}
+.brew-actions .alchemy-primary {font-weight:750;}
+.brew-field {display:grid;gap:2px;min-width:0;}
+.brew-field select {width:100%;padding:5px;}
+.brew-field-title {display:flex;justify-content:space-between;gap:5px;align-items:center;}
+.brew-field output {color:var(--gold);}
+.brew-selection {display:grid;grid-template-columns:repeat(2,minmax(44px,1fr));gap:4px;max-width:192px;margin:0 auto;}
+.brew-selection .inventory-slot {height:48px;}
+.brew-stage {margin:5px 0;border:2px solid #7d6948;padding:4px;background:#303e2b;color:#f9e1a5;}
+.brew-stage-line {display:flex;justify-content:space-between;gap:4px;align-items:center;}
+.stage-meter {display:grid;grid-template-columns:repeat(4,1fr);gap:3px;margin:4px 0;}
+.stage-meter i {height:7px;background:#25271d;border:1px solid #8a7350;}
+.stage-meter i[data-done="true"] {background:#75a77b;}
+.stage-meter i[data-active="true"] {background:#e8bc69;}
+.brew-feedback {font-size:13px;line-height:1.25;color:#efe1b1;}
+.brew-heat {display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:3px;}
+.alchemy-dialog .brew-heat button {padding:0;font-size:19px;}
+.brew-result {background:#d6bd8b;color:#362a20;padding:8px;border:3px double #8e6539;}
+.brew-result .alchemy-muted {color:#5d4834;}
+.brew-result h3 {color:#694229;}
+.brew-result .item-detail {border-bottom:2px solid #9a794b;}
+.grimoire {background:#ad8552;border:3px double #62432d;padding:8px;box-shadow:inset 0 0 0 2px #ddb881;}
+.grimoire > .alchemy-toolbar {background:#362a20;padding:5px;border-bottom:3px double #ad8754;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;}
+.grimoire > .alchemy-toolbar > button {white-space:nowrap;min-width:max-content;flex:1;}
+.grimoire-card {
+  min-width:0;background:#dfc694;color:#322a1d;padding:10px;
+  border:2px solid #927048;box-shadow:inset 0 0 0 2px #f4dfae,2px 2px #77543b;
+}
+.grimoire-card h3 {color:#643e2a;}
+.grimoire-card .alchemy-muted {color:#59472e;}
+.grimoire-card .alchemy-toolbar {margin-top:5px;}
+.grimoire-card .grimoire-card {margin-top:8px;background:#ceb282;box-shadow:none;}
+.grimoire-pages {display:grid;margin-top:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,233px),1fr));gap:9px;}
+.grimoire-summary {grid-column:1/-1;background:#dfc694;color:#4f3826;padding:6px 8px;border:2px solid #a7885a;}
+.brew-cauldron {--brew-heat:.5;--brew-hue:150;position:relative;width:min(100%,180px);aspect-ratio:1;margin:0 auto;isolation:isolate;}
+.brew-cauldron .alchemy-pixel {position:absolute;inset:0;width:100%;height:100%;z-index:1;}
+.brew-glow {position:absolute;inset:55% 8% 2%;background:#a46342;opacity:calc(var(--brew-heat)*.45);clip-path:polygon(15% 10%,85% 10%,85% 30%,100% 30%,100% 80%,85% 80%,85% 100%,15% 100%,15% 80%,0 80%,0 30%,15% 30%);}
 .brew-liquid {
-  position: absolute;
-  z-index: 2;
-  left: 20%;
-  top: 36%;
-  width: 60%;
-  height: 9%;
-  border-radius: 50%;
-  background: linear-gradient(105deg, transparent, #e9ffe775, transparent) 0 / 45% 100% no-repeat,
-    hsl(var(--brew-hue) 53% 49%);
-  box-shadow: inset 0 -3px #20233180;
-  visibility: hidden;
-  animation: brew-flow 1.6s linear infinite;
+  position:absolute;z-index:2;left:20%;top:36%;width:60%;height:9%;
+  background:hsl(var(--brew-hue) 53% 49%);
+  box-shadow:inset 0 -3px #20233180;visibility:hidden;
+  clip-path:polygon(10% 0,90% 0,90% 20%,100% 20%,100% 80%,90% 80%,90% 100%,10% 100%,10% 80%,0 80%,0 20%,10% 20%);
 }
-.has-base .brew-liquid { visibility: visible; }
-.brew-vapor, .brew-particles { position: absolute; inset: 0; z-index: 3; visibility: hidden; }
-.has-base.is-hot .brew-vapor, .has-ingredients .brew-particles { visibility: visible; }
-.brew-vapor i, .brew-particles i {
-  position: absolute; width: 5%; aspect-ratio: 1; left: 30%; top: 35%;
-  background: #efd6ab; animation: brew-rise 1.7s ease-out infinite;
+.has-base .brew-liquid {visibility:visible;}
+.brew-vapor,.brew-particles {position:absolute;inset:0;z-index:3;visibility:hidden;}
+.has-base.is-hot .brew-vapor,.has-ingredients .brew-particles {visibility:visible;}
+.brew-vapor i,.brew-particles i {position:absolute;width:5%;aspect-ratio:1;left:30%;top:35%;background:#e4c28c;animation:brew-rise 1.7s steps(6,end) infinite;}
+.brew-particles i {width:3%;background:#b4e5ac;animation-duration:1s;}
+.brew-vapor i:nth-child(2),.brew-particles i:nth-child(2){left:42%;animation-delay:-.3s}
+.brew-vapor i:nth-child(3),.brew-particles i:nth-child(3){left:55%;animation-delay:-.9s}
+.brew-vapor i:nth-child(4),.brew-particles i:nth-child(4){left:67%;animation-delay:-.5s}
+.brew-vapor i:nth-child(5),.brew-particles i:nth-child(5){left:48%;animation-delay:-1.4s}
+@keyframes brew-rise{from{transform:translateY(0);opacity:.85}to{transform:translateY(-42px);opacity:0}}
+.trade-board,.trade-grid {display:grid;gap:9px;}
+.trade-grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));align-items:start;}
+.trade-card {background:#342c22;box-shadow:inset 2px 2px #544231,inset -2px -2px #1c251a;}
+.trade-card .item-heading {border-bottom:2px solid #725a39;padding-bottom:4px;}
+.trade-bar {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;background:#303b29;}
+.trade-bar h3,.trade-bar p {margin:0;}
+.trade-customer {display:flex;align-items:flex-start;gap:14px;background:#d6b987;color:#362b20;}
+.trade-customer h3 {color:#754326;}
+.trade-customer .alchemy-muted {color:#624a31;}
+.customer-portrait {flex:none;width:80px;height:80px;object-fit:contain;image-rendering:pixelated;background:#242a24;border:4px double #977449;}
+.trade-dialogue {color:#523a28;font-style:italic;}
+.trade-field,.trade-controls {display:flex;flex-wrap:wrap;align-items:center;gap:6px;}
+.trade-controls {margin-top:7px;}
+.trade-field {justify-content:space-between;}
+.trade-field input {width:70px;}
+.trade-price {color:#f3cb8b;font-weight:700;}
+.trade-card details {margin-top:6px;}
+.alchemy-dialog summary {display:list-item;min-height:44px;cursor:pointer;padding:9px 4px;}
+.trade-report {display:grid;grid-template-columns:1fr auto;gap:0;margin:0;background:#d5b986;color:#322a21;border:3px double #735139;}
+.trade-report dt,.trade-report dd {padding:9px;margin:0;border-bottom:1px solid #a68a58;}
+.trade-report dd {text-align:right;color:#624129;font:700 16px/1.35 var(--pixel);}
+.trade-empty {color:#e4cfaf;}
+.trade-empty-shelf {border:2px dashed #7b6543;display:grid;place-items:center;min-height:60px;text-align:center;}
+.supplier-board {display:grid;gap:6px;}
+.supplier-row {display:grid;grid-template-columns:minmax(110px,1fr) repeat(3,minmax(96px,.85fr));align-items:center;gap:5px;border-bottom:2px solid #725b3b;padding:5px 0;}
+.supplier-row button {line-height:1.15;display:flex;flex-direction:column;}
+.supplier-row button strong {color:#ffe1a3;}
+@media (max-width:760px) {
+  .alchemy-dialog {font-size:13px;}
+  .alchemy-content {padding:6px;}
+  .alchemy-dialog button,.alchemy-dialog select,.alchemy-dialog input:not([type="range"]) {padding:4px 7px;}
+  .alchemy-dialog .alchemy-nav button {padding-inline:6px;}
+  .alchemy-nav .ui-glyph {width:15px;height:15px;}
+  .storage-board {gap:6px;}
+  .inventory-grid {grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:3px;}
+  .alchemy-dialog .inventory-slot {height:44px;}
+  .inventory-slot .alchemy-pixel {width:32px;height:32px;}
+  .trade-grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));}
 }
-.brew-particles i { width: 3%; background: #a4d5e0; animation-duration: 1s; }
-.brew-vapor i:nth-child(2), .brew-particles i:nth-child(2) { left: 42%; animation-delay: -.3s; }
-.brew-vapor i:nth-child(3), .brew-particles i:nth-child(3) { left: 55%; animation-delay: -.9s; }
-.brew-vapor i:nth-child(4), .brew-particles i:nth-child(4) { left: 67%; animation-delay: -.5s; }
-.brew-vapor i:nth-child(5), .brew-particles i:nth-child(5) { left: 48%; animation-delay: -1.4s; }
-@keyframes brew-rise { from { transform: translateY(0); opacity: .65; } to { transform: translateY(-42px); opacity: 0; } }
-@keyframes brew-flow { to { background-position: 155% 0; } }
-@media (max-width: 545px) {
-  .alchemy-content { padding-inline: 8px; }
-  .storage-board { grid-template-columns: 1fr; }
-  .brew-workbench { grid-template-columns: minmax(120px, 1fr) minmax(106px, .85fr); }
-  .brew-settings { grid-column: 1 / -1; }
+@media (max-height:500px) and (min-width:546px) {
+  .alchemy-dialog {height:calc(100dvh - var(--top-safe,0px) - var(--bottom-safe,0px) - 10px);width:calc(100dvw - var(--left-safe,0px) - var(--right-safe,0px) - 12px);}
+  .alchemy-dialog {font-size:13px;}
+  .alchemy-header {padding-block:0;min-height:46px;}
+  .alchemy-header h2 {font-size:17px;}
+  .alchemy-nav {padding-block:2px;}
+  .alchemy-content {padding:5px;}
+  .alchemy-status {font-size:12px;padding:3px 6px;}
+  .brew-workbench {grid-template-columns:minmax(104px,.8fr) minmax(133px,.95fr) minmax(200px,1.5fr);gap:5px;}
+  .brew-shelf,.brew-center,.brew-settings {padding:5px;}
+  .brew-cauldron {width:min(100%,104px);}
+  .brew-selection {grid-template-columns:repeat(4,minmax(44px,1fr));max-width:none;}
+  .brew-selection .inventory-slot {height:44px;}
+  .brew-selection {gap:2px;}
+  .brew-actions {padding:3px;}
+  .trade-card,.trade-bar,.trade-empty {padding:6px;}
+  .grimoire {padding:4px;}
+  .grimoire-card {padding:8px;}
+  .grimoire-pages {gap:5px;}
 }
-@media (prefers-reduced-motion: reduce) {
-  .brew-vapor i, .brew-particles i, .brew-liquid { animation: none; }
+@media (max-width:545px), (max-width:700px) and (max-height:380px) {
+  .brew-workbench {grid-template-columns:minmax(108px,.75fr) minmax(0,1fr) minmax(193px,1.4fr);}
+  .brew-selection {grid-template-columns:repeat(2,minmax(44px,1fr));max-width:120px;}
+  .brew-center h3 {font-size:15px;}
+  .brew-cauldron {width:min(100%,76px);}
+  .brew-feedback {font-size:12px;}
+}
+@media (orientation:portrait) and (max-width:545px) {
+  .storage-board {grid-template-columns:1fr;}
+  .storage-detail {position:static;}
+  .alchemy-content {overflow:auto;}
+  .brew-workbench {height:auto;grid-template-columns:1fr 1fr;}
+  .brew-settings {grid-column:1/-1;overflow:visible;}
+  .brew-parameters {overflow:visible;}
+  .brew-actions {position:sticky;bottom:0;}
+  .supplier-row {grid-template-columns:repeat(3,minmax(0,1fr));}
+  .supplier-row .item-heading {grid-column:1/-1;}
+}
+@media(prefers-reduced-motion:reduce) {.brew-vapor i,.brew-particles i {animation:none;}}
+.brew-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;}
+.brew-guide {padding:4px;color:#c0cc9e;border-top:1px solid #8a7350;font-size:12px;}
+.brew-tutorial {background:#3e4930;padding:2px 6px;}
+.brew-settings summary {color:#eddcab;}
+.brew-center > output {display:block;color:#eddcab;font-weight:650;}
+.recipe-mastery .stage-meter {grid-template-columns:repeat(5,1fr);}
+.recipe-mastery {padding:5px 0;color:#745132;font-size:13px;font-weight:600;}
+@media (max-height:500px) and (min-width:546px) {
+  .brew-actions .ui-glyph {width:14px;height:14px;}
+  .brew-stage {margin:3px 0;padding:3px;}
+  .brew-stage-line {font-size:12px;}
+  .brew-fields {gap:3px;}
+  .brew-field-title {font-size:12px;}
+  .brew-center > output {color:#e4c78d;font-size:12px;}
+  .brew-center .brew-guide {display:none;}
+  .brew-center .brew-feedback {font-size:12px;}
+}
+@media (max-height:500px) and (min-width:546px) {
+  .brew-parameters {gap:3px;}
+  .brew-field {gap:1px;}
+  .brew-field > span {font-size:12px;}
+  .brew-fields .brew-field {min-width:0;}
+}
+@media (min-width:620px) and (max-width:760px) and (max-height:430px) {
+  .brew-selection {grid-template-columns:repeat(4,minmax(0,1fr));max-width:none;gap:3px;}
+  .brew-cauldron {width:min(100%,78px);}
+  .brew-workbench {grid-template-columns:minmax(124px,.83fr) minmax(192px,1fr) minmax(220px,1.35fr);}
+  .ingredient-choice .alchemy-pixel {width:24px;height:24px;}
+  .alchemy-dialog .ingredient-choice {grid-template-columns:24px minmax(0,1fr) auto;}
+  .ingredient-choice span {font-size:12px;}
+}
+.grimoire-pages:has(.grimoire-card:only-of-type) {grid-template-columns:1fr;}
+.storage-actions {padding:4px 0;border-bottom:1px solid #6f5c3c;}
+@media (max-height:500px) and (min-width:546px) {
+  .brew-center .brew-feedback {font-size:12px;line-height:1.13;}
+  .brew-center .brew-stage {padding:3px;margin:3px 0;}
+  .brew-center .stage-meter {margin:3px 0;}
+  .brew-center > output {margin-top:4px;}
+  .brew-center > h3 {line-height:1;margin:0;}
+}
+@media (min-width:620px) and (max-width:760px) and (max-height:430px) {
+  .brew-cauldron {width:min(100%,72px);}
 }
 
-.alchemy-header { grid-row: 1; }
-.alchemy-nav { grid-row: 2; }
-.alchemy-content { grid-row: 3; }
-.alchemy-status { grid-row: 4; }
-@media (min-width: 546px) {
-  .brew-workbench { height: 100%; align-items: stretch; }
-  .brew-shelf, .brew-center, .brew-parameters { overflow: auto; overscroll-behavior: contain; }
-  .brew-settings { grid-template-rows: minmax(0, 1fr) auto; overflow: hidden; }
+/* The workbench is a place, not a row of web cards. Pixel illustration and
+   state-linked effects keep the process readable without revealing a solution. */
+.brew-workbench {grid-template-columns:minmax(124px,.78fr) minmax(175px,1.12fr) minmax(220px,1.35fr);}
+.brew-shelf {background:#302c22;border-color:#85704a;}
+.ingredient-list {gap:3px;}
+.alchemy-dialog .ingredient-choice {
+  background:linear-gradient(180deg,#40352a 0 86%,#261f19 86%);
+  box-shadow:inset 1px 1px #66523a,0 2px #151b18;
+  border-color:#766047;
+  position:relative;
 }
-@media (max-height: 440px) {
-  .brew-cauldron { width: min(100%, 105px); }
-  .brew-selection .inventory-slot { height: 48px; }
-  .alchemy-header, .alchemy-nav { padding-block: 5px; }
+.ingredient-tray {display:grid;place-items:center;min-width:0;background:#282c22;border:1px solid #6f6145;clip-path:polygon(3px 0,100% 0,100% calc(100% - 3px),calc(100% - 3px) 100%,0 100%,0 3px);width:32px;height:32px;}
+.ingredient-tray .alchemy-pixel {width:30px;height:30px;}
+.ingredient-choice[data-chosen] {border-left:4px solid #91aa7f;padding-left:2px;}
+.ingredient-count {background:#c8a772;color:#29241c;padding:1px 4px;box-shadow:1px 1px #241c15;font:700 14px/1.1 var(--pixel);}
+.ingredient-choice strong.ingredient-count {color:#30251a;}
+.brew-center {background:#1b2926;box-shadow:inset 0 0 0 2px #32463d,inset 0 -3px #111b1a;position:relative;}
+.brew-center h3 {color:#dccc99;}
+.brew-cauldron {width:100%;max-width:380px;aspect-ratio:128/86;margin:2px auto 4px;position:relative;overflow:hidden;}
+.workbench-scene {display:block;width:100%;height:100%;position:absolute;inset:0;image-rendering:pixelated;}
+.brew-liquid {
+  left:30.5%;top:26.8%;width:39%;height:8%;
+  z-index:2;
+  background:repeating-linear-gradient(90deg, hsl(var(--reaction-hue) 65% 49%) 0 12%,hsl(var(--reaction-hue) 58% 40%) 12% 25%);
+  box-shadow:inset 0 -3px #1a2e2f65;
+  animation:liquid-flow 1.8s steps(6,end) infinite;
 }
-
-@media (max-height: 400px) { .brew-cauldron { width: min(100%, 84px); } }
-.bench-page {height:100%; overflow:auto; box-sizing:border-box; padding:12px 18px; font:16px/1.45 system-ui,sans-serif; color:#eed9b4}
-.bench-page button,.bench-page summary,.bench-page select {min-height:44px;margin:4px}
-.bench-stock {display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
-.bench-stock button {display:grid;grid-template-columns:48px 1fr;text-align:left}
-.bench-stock img {width:48px;height:48px;grid-row:span 2}
-.bench-page .brew-cauldron {width:140px;height:100px}
-.bench-page .item-heading img {width:68px;height:68px}
-.inventory-grid {grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}
-.inventory-grid .inventory-slot {height:auto;min-height:86px;padding:4px 4px 12px}
-.inventory-grid .slot-name {font:16px/1.1 system-ui}
-.inventory-grid img {width:40px;height:40px}
-.alchemy-dialog summary {display:list-item;cursor:pointer;min-height:44px;align-content:center}
-.bench-page input {min-height:44px;max-width:100%}
+.brew-cauldron[data-reaction="smoke"] .brew-liquid {filter:saturate(.55) brightness(.65);}
+.brew-cauldron[data-reaction="cool"] .brew-liquid {animation-duration:3.3s;}
+.brew-cauldron[data-reaction="boiling"] .brew-liquid {animation-duration:.42s;}
+.brew-flames {position:absolute;left:42.5%;width:15%;top:73.3%;height:12%;opacity:var(--brew-heat);overflow:hidden;}
+.brew-flames i {position:absolute;bottom:0;background:#f8bf56;left:0;width:24%;height:80%;animation:fire-dance .8s steps(3,end) infinite;clip-path:polygon(25% 0,75% 0,75% 30%,100% 30%,100% 100%,0 100%,0 35%,25% 35%);}
+.brew-flames i:nth-child(2){left:18%;background:#df783e;animation-delay:-.4s;height:100%;}
+.brew-flames i:nth-child(3){left:38%;background:#f9d277;animation-delay:-.3s;}
+.brew-flames i:nth-child(4){left:58%;background:#d97d40;animation-delay:-.18s;height:95%;}
+.brew-flames i:nth-child(5){left:76%;background:#f8ac52;animation-delay:-.6s;}
+.brew-bubbles {position:absolute;left:31%;width:38%;top:20%;height:13%;z-index:4;visibility:hidden;}
+.has-base.has-ingredients .brew-bubbles{visibility:visible;}
+.brew-bubbles i {position:absolute;bottom:0;width:9%;aspect-ratio:1;border:1px solid hsl(var(--reaction-hue) 70% 78%);animation:bubble-pop 2.2s steps(5,end) infinite;left:3%;}
+.brew-bubbles i:nth-child(2){left:20%;animation-delay:-1s;}
+.brew-bubbles i:nth-child(3){left:42%;animation-delay:-.4s;}
+.brew-bubbles i:nth-child(4){left:58%;animation-delay:-1.6s;}
+.brew-bubbles i:nth-child(5){left:74%;animation-delay:-.8s;}
+.brew-bubbles i:nth-child(6){left:88%;animation-delay:-.2s;}
+.brew-cauldron[data-reaction="boiling"] .brew-bubbles i {animation-duration:.65s;width:13%;}
+.brew-cauldron[data-reaction="cool"] .brew-bubbles i {animation-duration:3.6s;opacity:.5;}
+.brew-whirl {position:absolute;z-index:3;left:38%;top:27%;width:24%;height:5%;border-block:2px solid #f4e3a8b3;opacity:0;clip-path:polygon(0 25%,20% 25%,20% 0,70% 0,70% 25%,100% 25%,100% 75%,70% 75%,70% 100%,30% 100%,30% 75%,0 75%);}
+.is-stirring.has-base .brew-whirl {opacity:calc(.3 + var(--mix)*.6);animation:stir-whirl 1s steps(6,end) infinite;}
+.brew-vapor,.brew-particles {height:50%;inset:0 10% auto;}
+.brew-vapor i,.brew-particles i {top:63%;width:3.5%;background:#b3c6b6;}
+.brew-cauldron[data-reaction="smoke"] .brew-vapor i {width:8%;background:#818180;}
+.brew-cauldron[data-stage="4"] .brew-particles i {background:#f5dc8e;}
+@keyframes liquid-flow {to{background-position:34px 0;}}
+@keyframes fire-dance {0%,100%{transform:scaleY(.5);}50%{transform:scaleY(1.05);}}
+@keyframes bubble-pop {0%{opacity:0;transform:translateY(7px) scale(.5);}45%{opacity:1;}85%{opacity:1;}100%{transform:translateY(-8px) scale(1.2);opacity:0;}}
+@keyframes stir-whirl {0%,100%{transform:scaleX(.55) translateX(-8%);}50%{transform:scaleX(1.2) translateX(8%);}}
+.brew-selection {max-width:260px;grid-template-columns:repeat(4,minmax(44px,1fr));gap:4px;}
+.ingredient-empty {color:#7d876e;font:700 22px/1 var(--pixel);}
+.prep-mark,.tool-illustration {display:inline-block;width:22px;height:22px;background-image:var(--tools-sheet);background-size:500% 100%;background-repeat:no-repeat;image-rendering:pixelated;flex:none;}
+.prep-mark {position:absolute;right:1px;bottom:1px;width:15px;height:15px;background-color:#272a20;}
+[data-tool="whole"] {background-position:0 0;}
+[data-tool="ground"] {background-position:25% 0;}
+[data-tool="sliced"] {background-position:50% 0;}
+[data-tool="dried"] {background-position:75% 0;}
+[data-tool="extract"] {background-position:100% 0;}
+.brew-field .tool-label {display:flex;align-items:center;gap:4px;}
+.brew-field .tool-illustration {width:17px;height:17px;}
+.brew-stage {background:#273c32;color:#f5e1ac;border-color:#637b61;border-top:2px solid #aeb47b;}
+.brew-stage .stage-meter i {position:relative;overflow:hidden;height:8px;background:#1a2825;border-color:#687a5d;}
+.brew-stage .stage-meter i::after {position:absolute;inset:0 auto 0 0;width:var(--advance);background:#d4be73;content:'';}
+.brew-stage .stage-meter i[data-done="true"]::after {background:#87b18b;}
+.brew-feedback {margin:3px 0;padding:4px;background:#334b39;border-left:3px solid #92ba82;color:#ecedbe;line-height:1.15;}
+.brew-feedback[data-reaction="boiling"],.brew-feedback[data-reaction="smoke"] {background:#4b3329;color:#f3d9b0;border-left-color:#e29d67;}
+.brew-feedback[data-reaction="cool"] {background:#294044;border-left-color:#8cacb6;}
+.brew-settings {background:#362d25;border-color:#8a6c45;}
+.brew-fields {border-bottom:1px solid #5b4b37;padding-bottom:4px;}
+.brew-actions {background:#263b32;border-color:#87916c;}
+.brew-actions button {background:#3a4b3b;border-color:#9c9064;}
+.brew-actions .alchemy-primary {background:#647b4f;border-color:#eed28e;}
+.prep-tools {background:#252b24;border-left:3px solid #667857;}
+.prep-tools summary .ui-glyph {display:inline-block;vertical-align:middle;margin-right:5px;}
+.brew-receipt {
+  min-height:100%;display:grid;grid-template-columns:minmax(180px,.9fr) minmax(240px,1.45fr);grid-template-rows:minmax(0,1fr) auto;
+  gap:10px;padding:8px;align-items:stretch;background:#221f19;border:3px double #cda56d;
+}
+.receipt-pedestal {display:flex;flex-direction:column;justify-content:center;align-items:center;min-width:0;text-align:center;padding:10px;background:radial-gradient(ellipse,#4b6854 0,#22312a 70%);border:2px solid #766b4d;}
+.receipt-kicker {color:#e1c98b;font:700 15px/1.1 var(--pixel);letter-spacing:.08em;}
+.receipt-pedestal .alchemy-pixel {width:clamp(64px,15vh,128px);height:auto;filter:drop-shadow(3px 4px #151c18);animation:receipt-rise .65s steps(8,end) both;}
+.receipt-pedestal h2 {margin:3px 0;color:#fae3b2;font:700 23px/1.1 var(--pixel);}
+.quality-seal {display:flex;align-items:baseline;gap:2px;justify-content:center;color:#e5ca86;border:3px double #d6b97b;padding:4px 10px;clip-path:polygon(6px 0,calc(100% - 6px) 0,calc(100% - 6px) 3px,100% 3px,100% calc(100% - 3px),calc(100% - 6px) calc(100% - 3px),calc(100% - 6px) 100%,6px 100%,6px calc(100% - 3px),0 calc(100% - 3px),0 3px,6px 3px);background:#2c3628;}
+.quality-seal strong {font:700 clamp(26px,5vh,48px)/1 var(--pixel);}
+.quality-seal[data-quality="low"] {color:#eaa78d;border-color:#ae7055;}
+.quality-seal[data-quality="high"] {color:#f4df91;border-color:#f6cb75;}
+.receipt-notes {background:#d9bd87;color:#31271f;border:3px double #a17b48;overflow:auto;min-width:0;padding:9px;}
+.receipt-notes h3 {color:#69422a;}
+.receipt-notes .alchemy-muted {color:#5c4b35;}
+.receipt-notes .item-heading {display:none;}
+.brew-report {padding-left:20px;margin:6px 0;}
+.brew-report li {margin:4px 0;}
+.brew-receipt > button {grid-column:1/-1;}
+@keyframes receipt-rise {from{opacity:0;transform:translateY(16px);}to{opacity:1;transform:translateY(0);}}
+/* Item ledger: concise stock/price/status hierarchy with visual measures. */
+.item-tags {display:flex;gap:4px;flex-wrap:wrap;font-size:12px;margin:6px 0;}
+.item-tags span {display:inline-flex;align-items:center;background:#3d4738;color:#f6e5bb;padding:3px 5px;border:1px solid #857449;}
+.item-tags .item-value {background:#584530;border-color:#ae9058;}
+.item-tags .ui-glyph {width:14px;height:14px;margin-right:3px;}
+.item-quality {display:grid;grid-template-columns:1fr auto;gap:4px;color:#edca89;}
+.item-quality[data-quality="high"] {color:#b4d1a1;}
+.item-quality[data-quality="low"] {color:#f5ba99;}
+.quality-fill {display:block;position:relative;grid-column:1/-1;height:8px;border:1px solid #7d7552;background:#272c24;}
+.quality-fill::before {content:'';position:absolute;inset:0 auto 0 0;width:var(--quality);background:#68a47b;}
+[data-quality="low"] .quality-fill::before {background:#c18a65;}
+.item-effect {display:flex;align-items:center;gap:5px;}
+.item-warning {border-left:3px solid #c78061;padding-left:5px;}
+.item-description {color:#ddd3ab;}
+.receipt-notes .item-description,.receipt-notes .item-quality {color:#604b30;}
+.receipt-notes .item-effect .ui-glyph {color:#775739;}
+/* Bound folio with a central stitched fold, bookmark tabs and illustrated plates. */
+.grimoire {background:#514034;padding:6px;border:3px double #ae8350;position:relative;box-shadow:inset 0 0 0 2px #30241b;}
+.grimoire > .alchemy-toolbar {background:#3a2c25;border:0;padding:4px 3px 0;}
+.grimoire > .alchemy-toolbar > button {clip-path:polygon(0 0,100% 0,100% calc(100% - 5px),50% 100%,0 calc(100% - 5px));border-bottom:0;padding-bottom:8px;background:#745443;}
+.grimoire > .alchemy-toolbar > button[aria-pressed="true"] {background:#527060;}
+.folio-title {display:flex;align-items:center;justify-content:space-between;gap:6px;text-align:center;background:#dec79b;color:#755338;border:2px solid #ac8751;border-bottom:1px solid #a88b62;padding:8px;}
+.folio-title span {font:700 10px/1.2 var(--pixel);letter-spacing:.09em;}
+.folio-title strong {font:700 18px/1.1 var(--pixel);color:#553829;}
+.grimoire-pages {
+  margin:0;padding:8px;gap:10px;
+  background:linear-gradient(90deg,#d9bc83 0%,#e7d0a1 48%,#ac8c63 49.6%,#6a4c32 50%,#b89565 50.4%,#e7d0a1 52%,#debf88 100%);
+  border:3px double #98754c;
+}
+.grimoire-card {background:transparent;box-shadow:none;border:0;border-bottom:1px solid #ab8f62;padding:10px 12px;color:#473525;}
+.grimoire-card .alchemy-muted {color:#76593d;}
+.grimoire-card h3 {font-size:20px;color:#553b29;}
+.botanical-plate,.recipe-plate {background:#d7be8e;clip-path:polygon(5px 0,calc(100% - 5px) 0,100% 5px,100% calc(100% - 5px),calc(100% - 5px) 100%,5px 100%,0 calc(100% - 5px),0 5px);border:3px double #9c7d52;display:grid;place-items:center;}
+.botanical-plate {float:left;margin:0 10px 7px 0;width:76px;height:76px;}
+.botanical-plate .alchemy-pixel {width:64px;height:64px;filter:drop-shadow(2px 3px #ad9161);}
+.recipe-plate {width:66px;height:66px;}
+.recipe-plate .alchemy-pixel {width:52px;height:52px;}
+.formula-icons,.book-traits {display:flex;flex-wrap:wrap;align-items:center;gap:5px;}
+.formula-icons .alchemy-pixel {width:32px;height:32px;background:#c9aa76;border:1px solid #bc9a64;}
+.formula-icons span {color:#926f42;font-weight:bold;}
+.book-traits span {display:inline-flex;align-items:center;gap:3px;color:#3f5c46;font-weight:650;font-size:13px;}
+.book-traits .ui-glyph {width:13px;height:13px;color:#765a3e;}
+.grimoire-summary {background:#c4a47190;border:0;border-bottom:1px solid #9a7b51;}
+.blank-folio {grid-column:1/-1;text-align:center;padding:24px;color:#785b3e;font-family:var(--pixel);}
+.blank-folio > .ui-glyph {margin:auto;width:64px;height:64px;color:#b29262;}
+.blank-folio h3 {color:#78583a;}
+.grimoire-card .grimoire-card {background:#d8b981;border:1px dashed #9a7951;}
+/* Conversation at the counter: portrait, speech, handwritten order ticket,
+   and one offered bottle at a time. No correctness prediction before sale. */
+.trade-counter {gap:6px;}
+.trade-counter > .shop-sign {display:flex;align-items:center;justify-content:space-between;padding:5px 8px;gap:6px;min-height:44px;background:#3d2c23;}
+.shop-sign[data-open="true"] {background:#344a35;border-color:#82916b;}
+.shop-sign h3 {font-size:17px;margin:0;}
+.shop-sign button {min-width:150px;}
+.trade-queue {display:flex;flex-wrap:nowrap;overflow-x:auto;background:#20291f;padding:4px;}
+.queue-person {gap:5px;flex:none;padding:2px 7px !important;}
+.queue-portrait {width:32px;height:32px;image-rendering:pixelated;border:1px solid #a28b64;}
+.queue-person span {display:grid;line-height:1.1;text-align:left;}
+.queue-person small {color:#d3c59a;}
+.counter-encounter {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:8px;align-items:start;}
+.counter-encounter .trade-customer {display:block;background:#c7a576;color:#362a20;border-color:#b08c5f;box-shadow:inset 0 0 0 2px #e6ca91;}
+.buyer-name {display:flex;gap:8px;align-items:center;background:#e1c48f;border-bottom:2px solid #a5834b;padding:5px;}
+.portrait-medallion {padding:3px;background:#594b39;clip-path:polygon(5px 0,calc(100% - 5px) 0,100% 5px,100% calc(100% - 5px),calc(100% - 5px) 100%,5px 100%,0 calc(100% - 5px),0 5px);}
+.portrait-medallion .customer-portrait {width:80px;height:80px;border:0;display:block;}
+.buyer-title h3 {font-size:23px;margin:0;}
+.buyer-trust {color:#465f3e;border-bottom:2px solid #85975f;font-size:12px;font-weight:650;}
+.buyer-speech {margin:6px 0;background:#f0d9a6;padding:8px;border:1px solid #9b7952;position:relative;}
+.buyer-speech::before {content:'';position:absolute;left:24px;top:-7px;width:11px;height:7px;background:#f0d9a6;clip-path:polygon(0 0,100% 100%,0 100%);}
+.buyer-request {font-weight:650;}
+.buyer-response {background:#774c3d;color:#fff0c8;padding:7px;border:2px solid #c48b68;}
+[data-mood="unhappy"] .portrait-medallion {background:#a95c47;}
+.order-ticket {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;background:#ac8b5a;padding:3px;}
+.order-metric {text-align:center;min-width:0;padding:5px 2px;background:#dfc68f;}
+.order-metric small,.order-metric strong {display:block;}
+.order-metric strong {color:#553c27;font-family:var(--pixel);font-size:17px;}
+.counter-encounter .alchemy-toolbar {margin-top:5px;}
+.counter-offers {background:#252f27;border:2px solid #7b714f;padding:7px;min-width:0;}
+.offer-rack {display:flex;gap:4px;overflow-x:auto;background:#191f1b;padding:4px;border:2px solid #66583e;}
+.alchemy-dialog .offer-slot {position:relative;flex:0 0 82px;display:grid;gap:1px;min-height:68px;padding:4px 2px;font-size:11px;line-height:1.1;text-align:center;background:#37372b;}
+.offer-slot .alchemy-pixel {width:34px;height:34px;margin:auto;}
+.offer-slot .slot-count {color:#f6deb0;right:4px;top:3px;bottom:auto;}
+.counter-sale {margin-top:5px;background:#3e3a2b;}
+.offer-total {display:flex;align-items:center;gap:3px;background:#d7b575;color:#3c2a1c;padding:6px 8px;clip-path:polygon(6px 0,100% 0,100% 100%,6px 100%,0 50%);}
+.offer-total .trade-price {color:#50391f;font:700 19px/1 var(--pixel);}
+.offer-total .ui-glyph {color:#8f6636;}
+.counter-sale .trade-controls {background:#262d24;padding:6px;border:1px solid #786b4f;}
+@media (max-height:500px) and (min-width:546px) {
+  .brew-cauldron {max-width:178px;}
+  .brew-workbench {grid-template-columns:minmax(104px,.75fr) minmax(190px,1fr) minmax(200px,1.3fr);}
+  .brew-shelf .ingredient-tray {width:27px;height:27px;}
+  .brew-shelf .ingredient-tray .alchemy-pixel {width:25px;height:25px;}
+  .brew-selection {gap:2px;}
+  .brew-center .brew-feedback {padding:3px;}
+  .brew-center h3 {margin-top:1px;}
+  .brew-receipt {gap:5px;padding:4px;}
+  .receipt-pedestal {padding:3px;}
+  .receipt-notes {padding:5px;}
+  .receipt-pedestal h2 {font-size:18px;}
+  .receipt-kicker {font-size:12px;}
+  .receipt-pedestal .alchemy-pixel {width:64px;}
+  .receipt-notes h3 {font-size:16px;}
+  .trade-counter .shop-sign button {min-width:110px;}
+  .buyer-name .customer-portrait {width:54px;height:54px;}
+  .buyer-name h3 {font-size:18px;}
+  .buyer-speech {padding:5px;margin:4px 0;}
+  .order-metric strong {font-size:14px;}
+  .folio-title {padding:3px;}
+  .folio-title strong {font-size:15px;}
+  .folio-title span {font-size:9px;}
+}
+@media(min-width:620px) and (max-width:760px) and (max-height:430px) {
+  .brew-workbench {grid-template-columns:minmax(114px,.78fr) minmax(195px,1fr) minmax(205px,1.32fr);}
+  .brew-cauldron {max-width:146px;}
+  .brew-selection {max-width:none;}
+  .brew-field .tool-illustration {width:13px;height:13px;}
+  .brew-shelf .ingredient-choice {grid-template-columns:27px minmax(0,1fr) auto;}
+  .brew-shelf .ingredient-choice span {font-size:12px;}
+}
+@media (orientation:portrait) and (max-width:545px) {
+  .counter-encounter,.brew-receipt {grid-template-columns:1fr;}
+  .brew-workbench {height:auto;grid-template-columns:1fr 1fr;}
+  .brew-selection {grid-template-columns:repeat(2,minmax(44px,1fr));}
+}
+@media(prefers-reduced-motion:reduce) {.brew-liquid,.brew-flames i,.brew-bubbles i,.brew-whirl,.receipt-pedestal .alchemy-pixel {animation:none!important;}}
+.prep-mark,.tool-illustration {background-image:var(--tools-sheet);}
+.brew-receipt {height:100%;min-height:0;}
+.brew-receipt .receipt-pedestal {min-height:0;overflow:auto;}
+.brew-receipt .receipt-notes {min-height:0;}
+.counter-sale .trade-controls {margin:0 0 5px;}
+.counter-sale .trade-controls .trade-field {width:100%;}
+.counter-sale .trade-controls .trade-field .quantity-control {margin-left:auto;}
+@media (max-height:500px) and (min-width:546px) {
+  .brew-cauldron {max-width:145px;margin-block:0 2px;}
+  .brew-center .brew-feedback {font-size:12px;padding:2px;margin:2px 0;}
+  .brew-center .brew-stage {padding:2px;margin:2px 0;}
+  .brew-center .stage-meter {margin:2px 0;}
+  .trade-counter {grid-template-columns: minmax(0,1.05fr) minmax(0,1fr);}
+  .trade-counter .trade-bar {flex-wrap:nowrap;}
+  .trade-counter .trade-bar > p {font-size:11px;line-height:1.07;}
+  .trade-counter .trade-bar h3 {white-space:nowrap;font-size:15px;}
+  .trade-counter .shop-sign h3 {font-size:14px;}
+  .trade-counter .shop-sign button {min-width:105px;line-height:1.1;}
+  .trade-queue,.counter-encounter {grid-column:1/-1;}
+  .counter-encounter {gap:5px;}
+  .counter-offers {padding:4px;}
+  .counter-offers h3 {margin:0;font-size:15px;}
+  .offer-rack {padding:2px;}
+  .alchemy-dialog .offer-slot {min-height:44px;flex-basis:68px;font-size:10px;}
+  .offer-slot .alchemy-pixel {width:26px;height:26px;}
+  .offer-slot .slot-count {font-size:12px;}
+  .counter-sale .trade-controls {padding:4px;}
+  .counter-sale .trade-controls .trade-field {flex-wrap:nowrap;font-size:12px;}
+  .counter-sale .trade-controls .quantity-control {gap:2px;}
+  .counter-sale .trade-controls .quantity-control input {width:51px;}
+}
+@media(min-width:620px) and (max-width:760px) and (max-height:430px) {
+  .brew-cauldron {max-width:125px;}
+  .receipt-pedestal .alchemy-pixel {width:52px;}
+  .receipt-pedestal {justify-content:flex-start;}
+  .receipt-kicker {margin:0;font-size:11px;}
+}
+.grimoire-pages:has(.recipe-card) {grid-template-columns:1fr;}
+.recipe-card {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;}
+.recipe-card > .grimoire-card {grid-column:1/-1;}
+.folio-recto,.folio-verso {min-width:0;}
+.folio-verso {padding:2px 6px;}
+.folio-verso .alchemy-toolbar button {font-size:13px;}
+@media (max-height:500px) and (min-width:546px) {
+  .trade-counter > .shop-sign {padding:1px 5px;}
+  .trade-counter > .trade-bar {padding:2px 5px;}
+  .counter-encounter .buyer-name {padding:3px;}
+  .counter-encounter .buyer-name .customer-portrait {width:48px;height:48px;}
+  .counter-encounter .buyer-speech {margin:3px 0;}
+  .recipe-plate {width:48px;height:48px;}
+  .recipe-plate .alchemy-pixel {width:40px;height:40px;}
+}
+@media (orientation:portrait) and (max-width:545px) {
+  .recipe-card {grid-template-columns:1fr;}
+}
+/* Press Start 2P headings, numeric readouts and actual buttons, with readable long-form copy. */
+.alchemy-header h2{font:400 clamp(12px,1.5vw,17px)/1.55 var(--pixel);letter-spacing:0;min-width:0;overflow-wrap:anywhere}
+.alchemy-dialog h3{font:400 12px/1.55 var(--pixel);letter-spacing:0;overflow-wrap:anywhere}
+.alchemy-dialog button{font-family:var(--pixel);font-weight:400;font-size:11px;line-height:1.55;overflow-wrap:anywhere}
+.alchemy-dialog .alchemy-primary{font-weight:400}.alchemy-dialog .alchemy-nav button{font-size:11px;white-space:normal;gap:5px;flex:1 1 auto;min-width:0;min-height:44px}
+.alchemy-dialog .quantity-control button{font:400 14px/1 var(--pixel)}
+.alchemy-dialog .inventory-slot{font-size:11px}.slot-count{font:400 10px/1 var(--pixel)}
+.ingredient-count{font:400 10px/1.3 var(--pixel)}.ingredient-choice .ingredient-name{font-family:var(--pixel);font-size:10px;font-weight:400;line-height:1.5}
+.ingredient-empty{font:400 14px/1 var(--pixel)}
+.trade-report dd{font:400 11px/1.5 var(--pixel)}.receipt-kicker{font:400 10px/1.5 var(--pixel);letter-spacing:0}
+.receipt-pedestal h2{font:400 16px/1.55 var(--pixel);overflow-wrap:anywhere}.quality-seal strong{font:400 clamp(17px,3.8vh,29px)/1.2 var(--pixel)}
+.folio-title span{font:400 7px/1.4 var(--pixel);letter-spacing:0}.folio-title strong{font:400 12px/1.5 var(--pixel)}
+.grimoire-card h3,.shop-sign h3,.buyer-title h3,.buyer-name h3{font-size:13px;font-weight:400}.blank-folio{font-size:11px;line-height:1.7}
+.order-metric strong{font-size:11px;font-weight:400;overflow-wrap:anywhere}.offer-total .trade-price{font:400 12px/1.5 var(--pixel)}
+.alchemy-dialog .offer-slot{font-size:8px;line-height:1.5;overflow-wrap:anywhere}.alchemy-dialog .brew-actions button{font-size:10px;line-height:1.45;min-width:0;gap:3px}
+@media(max-height:500px) and (min-width:546px){
+ .alchemy-header h2{font-size:12px}.alchemy-dialog button{font-size:10px}.alchemy-dialog .alchemy-nav button{font-size:10px}
+ .alchemy-dialog h3,.grimoire-card h3,.shop-sign h3,.buyer-title h3,.buyer-name h3,.receipt-notes h3{font-size:11px}
+ .receipt-pedestal h2{font-size:12px}.receipt-kicker{font-size:9px}.folio-title strong{font-size:10px}
+ .alchemy-dialog .brew-actions button{font-size:9px;line-height:1.45}.ingredient-choice .ingredient-name{font-size:9px}
+}
+@media(max-width:700px){.alchemy-dialog .alchemy-nav button{font-size:9px;gap:4px;padding-inline:3px}.alchemy-dialog .alchemy-nav .ui-glyph{width:12px;height:12px}.alchemy-dialog .brew-actions button{font-size:8px;gap:2px}.alchemy-dialog .brew-actions .ui-glyph{width:12px;height:12px}.ingredient-choice .ingredient-name{font-size:9px}}
+@media(max-width:700px){.alchemy-dialog .brew-actions button{font-size:9px;line-height:1.55}.alchemy-dialog .brew-actions{grid-template-columns:repeat(2,minmax(0,1fr))}}

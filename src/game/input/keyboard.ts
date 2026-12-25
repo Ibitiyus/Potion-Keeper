@@ -6,6 +6,7 @@ export class Keyboard {
 
   constructor(target: Window) {
     target.addEventListener('keydown', (event) => {
+      if (event.target instanceof HTMLElement && (event.target.matches('input, textarea, select, [contenteditable=true]') || event.target.closest('dialog[open]'))) return;
       this.pressed.add(event.code);
       if (event.code === 'KeyE' && !event.repeat) this.action = true;
     });
@@ -15,8 +16,8 @@ export class Keyboard {
   get movement(): Point {
     const { pressed } = this;
     return {
-      x: Number(pressed.has('KeyD')) - Number(pressed.has('KeyA')),
-      y: Number(pressed.has('KeyS')) - Number(pressed.has('KeyW')),
+      x: Number(pressed.has('KeyD') || pressed.has('ArrowRight')) - Number(pressed.has('KeyA') || pressed.has('ArrowLeft')),
+      y: Number(pressed.has('KeyS') || pressed.has('ArrowDown')) - Number(pressed.has('KeyW') || pressed.has('ArrowUp')),
     };
   }
 

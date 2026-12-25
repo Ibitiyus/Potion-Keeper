@@ -1,10 +1,13 @@
 import { createGame } from './game/create-game.ts';
 import { GameInterface } from './ui/interface.ts';
+import '@fontsource/press-start-2p';
 import './ui/style.css';
 
-createGame(new GameInterface());
-
-import { items } from './game/alchemy/catalog.ts';
-for (const icon of new Set(['cauldron', ...items.map(item => item.icon)])) {
-  const image = new Image(); image.src = import.meta.env.BASE_URL + 'art/alchemy/' + icon + '.png';
-}
+const ui=new GameInterface();
+const boot=()=>createGame(ui);
+// Wait for local Latin and Cyrillic glyphs before Phaser rasterizes shop signs.
+if(document.fonts) void Promise.all([
+  document.fonts.load('8px "Press Start 2P"','POTION'),
+  document.fonts.load('8px "Press Start 2P"','ЗАКРЫТО'),
+]).then(boot,boot);
+else boot();

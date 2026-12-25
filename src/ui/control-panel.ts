@@ -18,6 +18,7 @@ export class ControlPanel {
         opacity: number('opacity'),
         mode: (fields.namedItem('mode') as HTMLSelectElement).value,
         leftHanded: (fields.namedItem('leftHanded') as HTMLInputElement).checked,
+        tapMove: (fields.namedItem('tapMove') as HTMLInputElement).checked,
       });
       this.apply(onChange);
     });
@@ -27,12 +28,17 @@ export class ControlPanel {
     });
   }
 
+  get tapMove():boolean { return this.controls.tapMove; }
+
   get zoom(): number {
     return this.controls.zoom;
   }
 
   open(): void {
     this.dialog.showModal();
+    const title=this.dialog.querySelector<HTMLElement>('h2');
+    if(title){title.tabIndex=-1;title.focus({preventScroll:true});}
+    this.dialog.scrollTop=0;
   }
 
   private apply(onChange: () => void): void {
@@ -42,11 +48,12 @@ export class ControlPanel {
   }
 
   private sync(): void {
-    const { zoom, joystickSize, buttonSize, opacity, mode, leftHanded } = this.controls;
+    const { zoom, joystickSize, buttonSize, opacity, mode, leftHanded, tapMove } = this.controls;
     this.hud.style.setProperty('--stick-size', `${joystickSize}px`);
     this.hud.style.setProperty('--action-size', `${buttonSize}px`);
     this.hud.style.setProperty('--control-alpha', String(opacity / 100));
     this.hud.classList.toggle('left-handed', leftHanded);
+    (this.form.elements.namedItem('tapMove') as HTMLInputElement).checked = tapMove;
     this.hud.querySelector<HTMLElement>('#joystick-zone')!.dataset.mode = mode;
 
     for (const [name, value, unit] of [

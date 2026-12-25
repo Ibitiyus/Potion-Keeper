@@ -1,6 +1,6 @@
 import { brew, type AlchemyProgress, type BrewInput, type BrewResult } from './brewing.ts';
 import { addItems, remainingStack } from './inventory.ts';
-import { neutralBatch, sameBatch, type Batch } from './batches.ts';
+import { sameBatch, type Batch } from './batches.ts';
 
 export interface Portion {
   source: 'bag' | 'chest';
@@ -10,7 +10,7 @@ export interface Portion {
   method: Batch['preparation'];
 }
 
-export function brewAtBench(state: AlchemyProgress, base: Portion, parts: Portion[], input: BrewInput): BrewResult {
+export function brewAtBench(state: AlchemyProgress, base: Portion, parts: Portion[], input: BrewInput, improvedCauldron = false, equipment: readonly string[] = []): BrewResult {
   const containers = { bag: state.bag.slice(), chest: state.chest.slice() };
   const charges = [];
   for (const portion of [base, ...parts]) {
@@ -20,7 +20,7 @@ export function brewAtBench(state: AlchemyProgress, base: Portion, parts: Portio
     containers[portion.source][portion.slot] = remainingStack(stack, 1);
   }
   const result = brew({ ...state, bag: charges }, { ...input, base: base.id, ingredients: parts.map(p => p.id),
-    methods: parts.map(p => p.method), charges: parts.map(p => p.batch ?? neutralBatch) });
+    steps: parts.map((p,i) => ({ method:p.method, at:input.steps?.[i]?.at ?? 0 })) }, improvedCauldron, equipment);
   if (!result.ok) return result;
   const bag = addItems(containers.bag, result.potion);
   if (!bag) return { ok: false, reason: 'space' };

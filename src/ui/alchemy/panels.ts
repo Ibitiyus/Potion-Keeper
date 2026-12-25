@@ -1,20 +1,24 @@
 import { task } from '../guide.ts';
-import { marketView } from './market.ts';
+import { brewAtBench } from '../../game/alchemy/workbench.ts';
 import { priceOf, purchase, supplyIds, type Grade } from '../../game/systems/supplier.ts';
-import { quickBrew, qualityLabel } from '../../game/alchemy/brewing.ts';
+import { brew, quickBrew, qualityLabel } from '../../game/alchemy/brewing.ts';
 import type { AlchemyProgress, BrewResult } from '../../game/alchemy/brewing.ts';
+import { masteryRank } from '../../game/alchemy/mastery.ts';
+import { claimSupplies, type TradeContext, type TradeState } from '../../game/systems/trade.ts';
+import { TradeView, type TradePanel } from './trade-view.ts';
 import { itemById } from '../../game/alchemy/catalog.ts';
 import type { ShopSession } from '../../game/systems/session.ts';
 import type { Point } from '../../game/model.ts';
 import { BrewView } from './brew-view.ts';
 import { Grimoire } from './grimoire.ts';
 import { StorageView } from './storage-view.ts';
-import { button, pressed, node, sprite } from './elements.ts';
+import { button, pressed, node, glyph, iconButton, sprite } from './elements.ts';
 import './panels.css';
 
-type Panel = 'market' | 'supplier' | 'bag' | 'chest' | 'cauldron' | 'grimoire';
+type Panel = TradePanel | 'supplier' | 'bag' | 'chest' | 'cauldron' | 'grimoire';
+const shortLabels: Partial<Record<Panel,string>>={cauldron:'Котёл',supplier:'Закупки',bag:'Сумка',day:'Итоги'};
 const labels: Record<Panel, string> = {
-  market: 'Прилавок', supplier: 'Закупки у Агаты', bag: 'Инвентарь', chest: 'Сундук ингредиентов', cauldron: 'Алхимический котёл', grimoire: 'Гримуар',
+  trade: 'Прилавок', display: 'Витрина', upgrades: 'Улучшения', day: 'Итоги дня', supplier: 'Закупки у Агаты', bag: 'Инвентарь', chest: 'Сундук ингредиентов', cauldron: 'Алхимический котёл', grimoire: 'Гримуар',
 };
 const errors = {
   invalid: 'Выберите основу и от двух до четырёх ингредиентов.',
@@ -33,6 +37,7 @@ export class AlchemyPanels {
   private readonly storage = new StorageView();
   private readonly cauldron = new BrewView();
   private readonly grimoire = new Grimoire();
+  private readonly shop = new TradeView();
   private panel: Panel = 'bag';
   private tabs: Panel[] = [];
   private busy = false;
@@ -45,7 +50,7 @@ export class AlchemyPanels {
   open(panel: Panel): void {
     if (this.busy || this.dialog.open) return;
     this.panel = panel;
-    this.tabs = (panel === 'market' || panel === 'supplier') ? ['market','supplier','bag'] : panel === 'chest' ? ['chest'] : panel === 'bag' ? ['bag'] : ['cauldron', 'grimoire', 'bag'];
+    this.tabs = ['trade', 'display', 'upgrades', 'supplier', 'day'].includes(panel) ? ['trade', 'display', 'supplier', 'upgrades', 'day'] : panel === 'chest' ? ['chest'] : panel === 'bag' ? ['bag'] : ['cauldron', 'grimoire', 'bag'];
     this.storage.reset(panel === 'chest');
     this.cauldron.reset();
     this.status('');
@@ -56,76 +61,66 @@ export class AlchemyPanels {
   private status = (text: string): void => { this.statusLabel.textContent = text; };
 
   private readonly render = (): void => {
-    const { alchemy } = this.session;
-    const tabs = this.tabs.length > 1 ? this.tabs.map(panel => pressed(button(panel === 'cauldron' ? 'Котёл' : labels[panel], () => {
-      this.panel = panel;
-      if(panel==='grimoire')task('book');
+    const { alchemy, trade, gold } = this.session;
+    const tabs = this.tabs.length > 1 ? this.tabs.map(panel => pressed(iconButton(panel, shortLabels[panel] ?? labels[panel], () => {
+      this.panel = panel; if(panel==='grimoire')task('book');
       this.switchPanel();
     }), this.panel === panel)) : [];
-    this.title.textContent = labels[this.panel];
+    this.title.replaceChildren(glyph(this.panel),document.createTextNode(labels[this.panel]));
     this.nav.hidden = !tabs.length;
     this.nav.replaceChildren(...tabs);
     const top = this.content.scrollTop;
     const columns = ['.brew-shelf', '.brew-center', '.brew-parameters'];
     const offsets = columns.map(selector => this.content.querySelector(selector)?.scrollTop ?? 0);
-    if(this.panel === 'market') {
-      this.content.replaceChildren(marketView(alchemy,this.session.clock.day,this.session.gold,(next,msg,gold)=>{void this.commit(alchemy,next,msg,undefined,gold);}));
+    if (['trade', 'display', 'upgrades', 'day'].includes(this.panel)) {
+      this.content.replaceChildren(this.shop.render(this.panel as TradePanel, this.session, this.render,
+        (next, message) => { void this.commitCommerce(trade, alchemy, next, message); }, this.status,
+        () => { void this.endDay(); }));
     } else if (this.panel === 'supplier') {
-      const shop = node('section', 'storage-detail');
-      shop.append(node('h3', '', `Баланс · ${this.session.gold} зол.`));
-      const catalog = node('div', 'bench-stock');
-      const detail = node('div', 'supplier-detail');
-      const choose = (id: typeof supplyIds[number]) => {
-        detail.replaceChildren(node('h3', '', itemById.get(id)!.name));
-        const count = node('input');
-        count.type = 'number'; count.min = '1'; count.value = '1';
-        const label = node('label', 'brew-field', 'Количество'); label.append(count); detail.append(label);
-        const offers = node('div','bench-stock');
-        const refresh = () => {
-          offers.replaceChildren();
-          for (const grade of ['common','fine','rare'] as Grade[]) {
-            if (id === 'water' && grade !== 'common') continue;
-            const name = { common: 'Обычная', fine: 'Отборная', rare: 'Редкая' }[grade];
-            const unit = priceOf(id,grade);
-            const quantity = count.valueAsNumber;
-            const offer = purchase(alchemy,this.session.gold,this.session.clock.day,id,grade,quantity);
-            const card = node('article','grimoire-card');
-            const total = unit * quantity;
-            card.append(node('h3','',name),node('p','',id === 'water' ? 'Водная основа' :
-              {common:'Устойчивая партия',fine:'Чище обычной при той же стабильности',rare:'Высокая насыщенность, ниже стабильность. Одна единица в день.'}[grade]),
-              node('p','',unit+' зол. за ед.'));
-            const buy = button('Купить за '+(Number.isFinite(total)?total:'—')+' зол.',()=>{
-              if (offer) void this.commit(alchemy,offer.progress,'Покупка в сумке.',undefined,offer.gold);
-            },'alchemy-primary');
-            buy.disabled=!offer;
-            card.append(buy,node('p','',offer?'Останется '+offer.gold+' зол.':'Проверьте количество, баланс, свободное место и запас.'));
-            offers.append(card);
-          }
-        };
-        count.oninput=refresh; refresh(); detail.append(offers);
-      };
+      const shop = node('section', 'supplier-board');
+      const summary=node('div','trade-bar');summary.append(glyph('coin'),node('h3','',`Баланс · ${this.session.gold} зол.`),
+        node('p', 'alchemy-muted', 'У каждой партии свои свойства. Редкая партия не всегда лучше устойчивой обычной.'));
+      shop.append(summary,button('Попросить помощь Агаты', () => {
+        const result = claimSupplies({ trade, alchemy, gold });
+        if (!result.ok) return this.status(result.reason);
+        void this.commitCommerce(trade, alchemy, result, 'Агата поделилась ингредиентами.');
+      }));
       for (const id of supplyIds) {
-        const item=itemById.get(id)!;
-        const pick=button('',()=>choose(id),'ingredient-choice');pick.append(sprite(item.icon),node('span','',item.name));catalog.append(pick);
+        const row = node('div', 'supplier-row');
+        const heading=node('div','item-heading');heading.append(sprite(itemById.get(id)!.icon),node('strong','',itemById.get(id)!.name));row.append(heading);
+        for (const grade of ['common','fine','rare'] as Grade[]) {
+          if (id === 'water' && grade !== 'common') continue;
+          const name = { common: 'Обычная', fine: 'Отборная', rare: 'Редкая' }[grade];
+          const buy=button('', () => {
+            const result = purchase(alchemy, this.session.gold, this.session.clock.day, id, grade);
+            if (!result) return this.status('Недостаточно золота, места или запас партии исчерпан.');
+            void this.commit(alchemy, result.progress, 'Покупка в инвентаре.', undefined, result.gold);
+          });
+          buy.append(node('span','',name),node('strong','',`${priceOf(id,grade)} зол.`));row.append(buy);
+        }
+        shop.append(row);
       }
-      shop.append(catalog,detail);
       this.content.replaceChildren(shop);
     } else if (this.panel === 'cauldron') {
-      this.content.replaceChildren(this.cauldron.render(alchemy, this.render, result => {
-        if (!this.busy) void this.finish(alchemy, result);
-      }, () => { this.panel = 'grimoire'; task('book'); this.switchPanel(); }, () => this.dialog.close(),
-      () => { this.panel = 'supplier'; this.switchPanel(); }));
+      this.content.replaceChildren(this.cauldron.render(alchemy, this.render, input => {
+        if(this.busy)return;
+        const source = (['bag','chest'] as const).find(c=>alchemy[c].some(s=>s?.id===input.base));
+        const slot = source ? alchemy[source].findIndex(s=>s?.id===input.base) : -1;
+        const result = input.portions && source ? brewAtBench(alchemy,{source,slot,id:input.base,method:'whole'},input.portions,input,trade.upgrades.includes('cauldron'),trade.upgrades)
+          : brew(alchemy,input,trade.upgrades.includes('cauldron'),trade.upgrades);
+        void this.finish(alchemy,result);
+      }, trade.upgrades.includes('cauldron'), trade.upgrades));
     } else if (this.panel === 'grimoire') {
       this.content.replaceChildren(this.grimoire.render(alchemy, this.render, recipe => {
         this.cauldron.reset(recipe);
         this.panel = 'cauldron';
         this.switchPanel();
       }, recipe => {
-        if (!this.busy) void this.finish(alchemy, quickBrew(alchemy, recipe.id));
-      }));
+        if (!this.busy) void this.finish(alchemy, quickBrew(alchemy, recipe.id, trade.upgrades.includes('cauldron'), trade.upgrades));
+      }, next => { void this.commit(alchemy, next, 'Название сохранено.'); }, trade.upgrades));
     } else {
       this.content.replaceChildren(this.storage.render(alchemy, this.panel === 'chest', this.render,
-        (previous, next, message) => { void this.commit(previous, next, message); }, this.status));
+        (previous, next, message) => { void this.commit(previous, next, message); }, this.status, trade.upgrades.includes('analyzer')));
     }
     this.content.scrollTop = top;
     columns.forEach((selector, index) => {
@@ -149,15 +144,38 @@ export class AlchemyPanels {
     const quality = potion.potion!.quality;
     const name = itemById.get(potion.id)!.name;
     const message = `${name} · ${qualityLabel(quality).toLocaleLowerCase('ru')} качество ${quality}/100.${result.discovered ? ' Рецепт записан в гримуар.' : ''}`;
+    const score = (progress: AlchemyProgress) => Object.entries(progress.mastery ?? {})
+      .reduce((sum, [id, mastery]) => sum + masteryRank(mastery, progress.discovered.includes(id)), 0);
     await this.commit(previous, result.progress, message, () => {
       if (this.panel === 'cauldron') {
         this.cauldron.reset();
-        this.cauldron.result = potion;
+        task('brewed');this.cauldron.result = potion;
+        this.cauldron.analysis = result.analysis;
       }
-    });
+    }, this.session.gold, { quality, discovered: result.discovered,
+      masteryGain: Math.max(0, score(result.progress) - score(previous)) });
   }
 
-  private async commit(previous: AlchemyProgress, next: AlchemyProgress, success: string, done?: () => void, balance = this.session.gold): Promise<void> {
+  private async commitCommerce(previousTrade: TradeState, previousAlchemy: AlchemyProgress, next: TradeContext, success: string): Promise<void> {
+    await this.runCommit(async () => {
+      const oldGold=this.session.gold;
+      const ok=await this.session.commitTrade(previousTrade,next.trade,previousAlchemy,next.alchemy,this.position(),next.gold);
+      if(ok){if(next.trade.status==='open')task('opened');
+        if(next.gold>oldGold)task('sold');
+        if(next.alchemy.bag!==previousAlchemy.bag && next.gold<oldGold)task('bought');}
+      return ok;
+    }, success);
+  }
+
+  private async endDay(): Promise<void> {
+    await this.runCommit(() => this.session.finishDay(this.position()), 'Начался новый день!', () => this.dialog.close());
+  }
+
+  private async commit(previous: AlchemyProgress, next: AlchemyProgress, success: string, done?: () => void, balance = this.session.gold, brewed?: { quality: number; discovered: boolean; masteryGain?: number }): Promise<void> {
+    await this.runCommit(() => this.session.commitAlchemy(previous, next, this.position(), balance, brewed), success, done);
+  }
+
+  private async runCommit(action: () => Promise<boolean>, success: string, done?: () => void): Promise<void> {
     if (this.busy) return;
     this.busy = true;
     this.content.inert = true;
@@ -165,12 +183,7 @@ export class AlchemyPanels {
     this.close.disabled = true;
     this.status('Сохранение…');
     try {
-      if (await this.session.commitAlchemy(previous, next, this.position(), balance)) {
-        if(next.market?.sales !== previous.market?.sales && (next.market?.sales??0)>0)task('sold');
-        if(next.market?.open && !previous.market?.open)task('opened');
-        if(next.purchases!==previous.purchases)task('bought');
-        if(next.stats!==previous.stats)task('brewed');
-        if(this.panel==='chest' && next.bag!==previous.bag)task('stock');
+      if (await action()) {
         done?.();
         this.status(success);
       } else {

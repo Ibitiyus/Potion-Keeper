@@ -17,10 +17,14 @@ export class GameInterface {
   private readonly clock = element('clock');
   private readonly weather = element('weather');
   private readonly gold = element('gold');
+  private readonly shopState = element('shop-open-state');
   private readonly saveStatus = element('save-status');
   private readonly title = element('title-screen');
   private readonly hud = element('hud');
   private readonly start = element<HTMLButtonElement>('start');
+  private readonly startLabel=element('start-label');
+  private readonly titleProgress=element('title-progress');
+  private readonly progressValue=element('title-progress-value');
   private readonly actionButton = element<HTMLButtonElement>('interact');
   private readonly targetText = element('target');
   private readonly notice = element('notice');
@@ -36,6 +40,7 @@ export class GameInterface {
   private requestedAction = false;
   private noticeTimer: number | undefined;
   private playing = false;
+  private revision = 0;
 
   constructor() {
     this.panel = new ControlPanel(this.hud, this.resetInput);
@@ -80,6 +85,11 @@ export class GameInterface {
     return this.playing && !this.orientation.matches && !document.hidden && document.hasFocus() && !this.dialog.open && !this.panel.dialog.open && !this.alchemyDialog.open;
   }
 
+  get inputRevision(): number { return this.revision; }
+
+  get tapMoveEnabled(): boolean { return this.panel.tapMove; }
+  get manualInputEngaged(): boolean { return this.joystick.engaged; }
+
   get worldZoom(): number {
     return this.playing ? this.panel.zoom : 1;
   }
@@ -105,8 +115,14 @@ export class GameInterface {
     open();
   }
 
-  ready(): void {
+  ready(saved=false): void {
     this.start.disabled = false;
+    if(saved)this.showContinuation();
+  }
+
+  private showContinuation():void {
+    this.startLabel.textContent='Продолжить';
+    this.titleProgress.hidden=false;
   }
 
   consumeAction(): boolean {
@@ -117,7 +133,9 @@ export class GameInterface {
   }
 
   setTarget(target?: ShopObject): void {
-    this.targetText.textContent = target?.verb ?? target?.label ?? 'Осмотреть';
+    const label = target?.verb ?? target?.label ?? 'Осмотреть';
+    if (this.targetText.textContent !== label) this.targetText.textContent = label;
+    this.actionButton.setAttribute('aria-label', label);
     this.actionButton.classList.toggle('is-ready', Boolean(target));
   }
 
@@ -145,11 +163,18 @@ export class GameInterface {
     label.className = 'audio-setting';
   }
 
-  updateStatus(clock: string, weather: string, gold: number): void {
+  updateStatus(clock: string, weather: string, gold: number, shopState = 'closed'): void {
     if (this.clock.textContent !== clock) this.clock.textContent = clock;
     if (this.weather.textContent !== weather) this.weather.textContent = weather;
     const amount = `${gold} зол.`;
+    const progress=`${clock} · ${amount}`;
+    if(this.progressValue.textContent!==progress)this.progressValue.textContent=progress;
     if (this.gold.textContent !== amount) this.gold.textContent = amount;
+    const label = shopState === 'open' ? 'Открыто' : shopState === 'closing' ? 'Закрываемся' : 'Закрыто';
+    if (this.shopState.textContent !== label) {
+      this.shopState.textContent = label;
+      this.shopState.dataset.state = shopState;
+    }
   }
 
   openObject(target: ShopObject, rest?: () => void): void {
@@ -170,6 +195,7 @@ export class GameInterface {
   }
 
   private setPlaying(playing: boolean): void {
+    if(this.playing&&!playing)this.showContinuation();
     this.playing = playing;
     this.title.hidden = playing;
     this.hud.hidden = !playing;
@@ -207,6 +233,7 @@ export class GameInterface {
   }
 
   private readonly resetInput = (): void => {
+    this.revision++;
     this.keyboard.reset();
     this.joystick.reset();
     this.releaseAction();

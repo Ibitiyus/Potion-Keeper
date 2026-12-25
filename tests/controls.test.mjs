@@ -7,11 +7,12 @@ test('control preferences validate storage values and clamp limits', () => {
   assert.deepEqual(normalizeControls(null), DEFAULT_CONTROLS);
   assert.deepEqual(normalizeControls({
     zoom: 4, joystickSize: 61, buttonSize: 120, opacity: 12, mode: 'fixed', leftHanded: true,
-  }), { zoom: 3, joystickSize: 80, buttonSize: 100, opacity: 25, mode: 'fixed', leftHanded: true });
+  }), { zoom: 3, joystickSize: 80, buttonSize: 100, opacity: 25, mode: 'fixed', leftHanded: true, tapMove: true });
   assert.deepEqual(normalizeControls({
     zoom: '2', joystickSize: Infinity, buttonSize: NaN, opacity: '90', mode: 'bad', leftHanded: 'true',
   }), DEFAULT_CONTROLS);
   assert.equal(normalizeControls({ zoom: 1.24 }).zoom, 1.25);
+  assert.equal(normalizeControls({tapMove:false}).tapMove,false);
 });
 
 test('joystick ignores drift and maps proportional movement to a unit circle', () => {

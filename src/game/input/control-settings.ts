@@ -5,15 +5,17 @@ export interface ControlSettings {
   opacity: number;
   mode: 'floating' | 'fixed';
   leftHanded: boolean;
+  tapMove: boolean;
 }
 
 export const DEFAULT_CONTROLS: Readonly<ControlSettings> = {
-  zoom: 2,
-  joystickSize: 120,
-  buttonSize: 72,
+  zoom: 1.25,
+  joystickSize: 116,
+  buttonSize: 76,
   opacity: 85,
-  mode: 'floating',
+  mode: 'fixed',
   leftHanded: false,
+  tapMove: true,
 };
 
 const key = 'potion-keeper-controls-v1';
@@ -31,8 +33,9 @@ export function normalizeControls(value: unknown): ControlSettings {
     joystickSize: number('joystickSize', 80, 160),
     buttonSize: number('buttonSize', 44, 100),
     opacity: number('opacity', 25, 100),
-    mode: input.mode === 'fixed' ? 'fixed' : 'floating',
+    mode: input.mode === 'floating' ? 'floating' : 'fixed',
     leftHanded: input.leftHanded === true,
+    tapMove: input.tapMove !== false,
   };
 }
 

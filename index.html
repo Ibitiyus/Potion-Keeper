@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#14131a" />
+    <meta name="theme-color" content="#171d1f" />
     <title>Potion Keeper: Beyond the Fog</title>
   </head>
   <body>
@@ -19,36 +19,36 @@
         <span class="corner bottom-left"></span><span class="corner bottom-right"></span>
         <div id="title-screen" class="title-screen">
           <div class="title-copy">
+            <div class="title-emblem" aria-hidden="true"><i class="flask"></i><span>✦</span></div>
             <p class="eyebrow"><span aria-hidden="true"></span> BEYOND THE FOG</p>
             <h1>Potion<br />Keeper</h1>
             <p class="intro">На краю туманного леса ещё горит свет в окнах старой алхимической лавки.</p>
             <button type="button" class="start" id="start" disabled>
-              Войти в лавку <span aria-hidden="true">→</span>
+              <span id="start-label">Войти в лавку</span> <span aria-hidden="true">→</span>
             </button>
+            <p class="play-hint">Коснись предмета, чтобы подойти и открыть его.</p>
           </div>
+          <aside class="save-stamp" id="title-progress" hidden><span>Продолжение</span><strong id="title-progress-value"></strong></aside>
         </div>
 
         <div id="hud" class="hud" hidden>
           <div class="location"><i aria-hidden="true"></i> Алхимическая лавка</div>
-          <div class="shop-status"><span id="clock"></span><span id="weather"></span><span id="gold"></span></div>
+          <div class="shop-status"><span id="clock" title="Время"></span><span id="weather" title="Погода"></span><span id="gold" title="Золото"></span><span id="shop-open-state" title="Режим лавки"></span></div>
           <div id="joystick-zone" class="joystick-zone" aria-hidden="true">
             <div id="joystick" class="joystick">
               <div class="joystick-cross"></div>
               <div id="stick" class="stick"></div>
             </div>
           </div>
-          <aside id="agata" hidden><strong>Агата</strong><p></p><button>Подойти</button><button>Скрыть</button></aside>
-          <div class="hud-menu">
+          <aside id="agata" hidden><strong>Агата</strong><p></p><button>Подойти</button><button>Скрыть</button></aside><div class="hud-menu">
             <button type="button" class="back" id="back" aria-label="Вернуться на стартовый экран">
-              <span class="menu-mark" aria-hidden="true">‹</span>
+              <span class="menu-mark pixel-icon" aria-hidden="true"></span>
             </button>
             <button type="button" class="back" id="inventory" aria-label="Инвентарь">
-              Сумка
+              <span class="inventory-mark pixel-icon" aria-hidden="true"></span>
             </button>
-            <button type="button" class="back" id="hud-book">Гримуар</button>
-            <button type="button" class="back" id="hud-shop">Заказы</button>
             <button type="button" class="back" id="controls" aria-label="Настройки управления">
-              Меню
+              <span class="settings-mark pixel-icon" aria-hidden="true"></span>
             </button>
           </div>
           <aside class="notice" id="notice" aria-live="polite" hidden>
@@ -85,6 +85,7 @@
                 </select>
               </label>
               <label class="handed"><input name="leftHanded" type="checkbox"> Для левшей</label>
+              <label class="handed"><input name="tapMove" type="checkbox"> Касанием по сцене</label>
             </div>
             <div class="dialog-actions">
               <button id="reset-controls" type="button">Сбросить настройки</button>
@@ -106,7 +107,7 @@
       </section>
 
       <footer class="footer">
-        <span class="build"><i aria-hidden="true"></i> Прототип <span>0.1.0</span></span>
+        <span class="build"><i aria-hidden="true"></i> Potion Keeper <span> • Глава I</span></span>
         <div class="key-guide">
           <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Движение</span>
           <span><kbd>E</kbd> Осмотр</span>

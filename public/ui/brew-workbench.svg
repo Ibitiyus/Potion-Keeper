@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 86" shape-rendering="crispEdges">
+<!-- Original pixel scenery: stone hearth, three shelves, copper cauldron and little instruments. -->
+<path fill="#1b2425" d="M1 3h126v80H1z"/>
+<path fill="#273231" d="M4 5h120v36H4z"/>
+<path fill="#313b35" d="M4 5h120v2H4zM4 17h120v2H4zM4 29h120v2H4zM24 7h1v10h-1zM70 7h1v10h-1zM106 7h1v10h-1zM42 19h1v10h-1zM88 19h1v10h-1zM28 31h1v8h-1zM74 31h1v8h-1z"/>
+<path fill="#151d20" d="M6 38h116v4H6zM0 44h128v37H0zM10 80h108v5H10z"/>
+<path fill="#5c4331" d="M2 42h124v37H2z"/>
+<path fill="#8d6948" d="M2 42h124v3H2zM3 62h123v2H3zM4 76h120v3H4z"/>
+<path fill="#3c3028" d="M2 54h124v2H2zM2 64h124v2H2zM25 45h2v9h-2zM104 45h2v9h-2zM16 66h2v10h-2zM108 66h2v10h-2z"/>
+<!-- iron stove and fuel chamber -->
+<path fill="#142023" d="M35 55h58v3h4v17h-4v4H35v-4h-4V58h4z"/>
+<path fill="#405052" d="M36 58h56v17H36zM39 54h50v4H39z"/>
+<path fill="#937252" d="M38 61h14v11H38zM77 61h13v11H77zM54 58h20v2H54zM38 74h52v2H38z"/>
+<path fill="#25272a" d="M53 62h23v12H53z"/>
+<path fill="#7b4b37" d="M55 70h19v3H55z"/>
+<path fill="#cc8747" d="M56 69h3v2h-3zM66 70h5v1h-5z"/>
+<!-- left glass rack -->
+<path fill="#151d20" d="M6 25h23v3H6zM7 39h21v3H7zM10 22h3v17h-3zM23 22h3v17h-3z"/>
+<path fill="#849d91" d="M14 25h5v2h-1v6h3v5h-9v-5h3v-6h-1z"/>
+<path fill="#416d6b" d="M14 34h5v3h-5z"/>
+<path fill="#b5c8ab" d="M13 34h1v3h-1z"/>
+<!-- tools and bottles on table -->
+<path fill="#151d20" d="M7 59h18v2h-2v3H9v-3H7zM20 46h3v10h-3z"/>
+<path fill="#746a63" d="M8 57h16v3H8zM10 60h12v2H10z"/>
+<path fill="#c6a37a" d="M17 53h3v-6h3v7h-3z"/>
+<path fill="#283739" d="M107 48h4v3h4v8h-12v-8h4zM116 59h4v3h3v8h-10v-8h3z"/>
+<path fill="#978565" d="M107 47h4v3h-4zM116 58h4v3h-4z"/>
+<path fill="#78548b" d="M105 54h8v4h-8z"/>
+<path fill="#447c6c" d="M115 65h6v4h-6z"/>
+<path fill="#9cbab0" d="M104 51h1v6h-1zM114 63h1v6h-1z"/>
+<!-- cauldron silhouette, feet, hand-wrought sides -->
+<path fill="#101819" d="M43 18h42v2h6v3h5v6h-5v21h-6v8H43v-8h-6V29h-5v-6h5v-3h6z"/>
+<path fill="#3d4b4d" d="M40 28h48v18h-3v6h-7v4H50v-4h-7v-6h-3z"/>
+<path fill="#536061" d="M43 31h7v13h3v5h5v3h-9v-5h-6zM52 31h2v11h-2z"/>
+<path fill="#2f3739" d="M79 29h8v18h-5v5h-7v2h-9v-4h9v-4h4z"/>
+<path fill="#96704e" d="M41 47h3v3h40v-3h3v4h-4v3H45v-3h-4zM47 54h7v5h-7zM74 54h7v5h-7z"/>
+<path fill="#4a3b2e" d="M47 58h8v2h-8zM73 58h8v2h-8z"/>
+<path fill="#8b684a" d="M31 25h7v5h-4v3h-5v-4h2zM90 25h7v4h2v4h-5v-3h-4z"/>
+<path fill="#ca9b64" d="M32 25h5v2h-5zM91 25h6v2h-6z"/>
+<!-- engraved emblem and rivets -->
+<path fill="#9e8a68" d="M63 34h2v5h4v2h-4v5h-2v-5h-4v-2h4zM57 35h2v2h-2zM69 44h2v2h-2z"/>
+<!-- rim: leave exact bowl opening for state-dependent liquid overlay -->
+<path fill="#bd986d" d="M43 19h42v2h6v3h3v5h-4v3H38v-3h-4v-5h3v-3h6z"/>
+<path fill="#f1c17d" d="M43 20h42v2h5v2H38v-2h5zM36 26h3v3h-3z"/>
+<path fill="#383735" d="M43 23h42v2h4v3h-4v2H43v-2h-4v-3h4z"/>
+<path fill="#77563e" d="M39 30h50v2H39z"/>
+</svg>

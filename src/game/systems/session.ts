@@ -1,15 +1,18 @@
 import { newAlchemy } from '../alchemy/brewing.ts';
 import type { AlchemyProgress } from '../alchemy/brewing.ts';
-import { GameClock } from './clock.ts';
+import { DAWN, DAY_MS, GameClock } from './clock.ts';
 import { Saves } from './saves.ts';
 import { ShopAudio } from './audio.ts';
 import type { Point } from '../model.ts';
+import { advanceTrade, newTrade, nextTradeDay, recordPurchase, recordBrew, tradeSummary, type TradeState } from './trade.ts';
 
 export class ShopSession {
   readonly clock = new GameClock();
   readonly audio = new ShopAudio();
   gold = 100;
   alchemy = newAlchemy();
+  trade = newTrade(1, this.gold);
+  readyCustomerIds: ReadonlySet<string> = new Set<string>();
   private writes = Promise.resolve();
   objects: Record<string, number> = Object.create(null);
   private readonly saves = new Saves();
@@ -23,6 +26,7 @@ export class ShopSession {
       const save = await this.saves.load();
       if (!save) return;
       this.alchemy = save.alchemy;
+      this.trade = save.trade;
       this.clock.day = save.day;
       this.clock.minute = save.minute;
       this.gold = save.gold;
@@ -37,7 +41,10 @@ export class ShopSession {
   }
 
   update(delta: number, position: Point): void {
-    this.clock.advance(delta);
+    // A workday closes explicitly after the player reviews the report.
+    const before = Math.floor(this.clock.minute);
+    this.clock.minute = Math.min(1439.999, this.clock.minute + Math.max(0, delta) * 1440 / DAY_MS);
+    if (Math.floor(this.clock.minute) !== before) this.trade = advanceTrade(this.trade, Math.floor(this.clock.minute));
     this.sinceSave += delta;
     if (this.sinceSave >= 15_000) {
       this.sinceSave = 0;
@@ -57,14 +64,37 @@ export class ShopSession {
     });
   }
 
-  commitAlchemy(previous: AlchemyProgress, next: AlchemyProgress, position: Point, balance = this.gold): Promise<boolean> {
+  commitAlchemy(previous: AlchemyProgress, next: AlchemyProgress, position: Point, balance = this.gold,
+    brewed?: { quality: number; discovered: boolean; masteryGain?: number }): Promise<boolean> {
+    let trade = this.trade;
+    const purchases = next.purchases ?? [];
+    for (let i = (previous.purchases ?? []).length; i < purchases.length; i++) {
+      const row = purchases[i];
+      trade = recordPurchase(trade, row.cost, `purchase-${row.day}-${i}`);
+    }
+    if (brewed) trade = recordBrew(trade, brewed.quality, brewed.discovered, brewed.masteryGain);
+    return this.commitTrade(this.trade, trade, previous, next, position, balance);
+  }
+
+  commitTrade(previousTrade: TradeState, nextTrade: TradeState,
+    previousAlchemy: AlchemyProgress, nextAlchemy: AlchemyProgress, position: Point,
+    balance = this.gold, nextDay = false): Promise<boolean> {
     const point = { x: position.x, y: position.y };
     return this.enqueue(async () => {
-      if (this.protectedSave || this.alchemy !== previous) return false;
+      if (this.protectedSave || this.alchemy !== previousAlchemy || this.trade !== previousTrade ||
+        !Number.isSafeInteger(balance) || balance < 0 || nextTrade.startGold + tradeSummary(nextTrade).net !== balance) return false;
+      const day = nextDay ? this.clock.day + 1 : this.clock.day;
+      const minute = nextDay ? DAWN : this.clock.minute;
       try {
-        await this.persist(point, next, balance);
+        await this.persist(point, nextAlchemy, balance, nextTrade, day, minute);
         this.gold = balance;
-        this.alchemy = next;
+        this.alchemy = nextAlchemy;
+        this.trade = nextTrade;
+        if (nextDay) {
+          this.clock.day = day;
+          this.clock.minute = minute;
+          this.readyCustomerIds = new Set();
+        }
         return true;
       } catch (error) {
         this.storageFailure(error);
@@ -73,10 +103,17 @@ export class ShopSession {
     });
   }
 
-  private persist(position: Point, alchemy: AlchemyProgress, balance = this.gold): Promise<void> {
+  finishDay(position: Point): Promise<boolean> {
+    if (this.trade.status !== 'closed') return Promise.resolve(false);
+    return this.commitTrade(this.trade, nextTradeDay(this.trade, this.clock.day + 1, this.gold),
+      this.alchemy, this.alchemy, position, this.gold, true);
+  }
+
+  private persist(position: Point, alchemy: AlchemyProgress, balance = this.gold, trade = this.trade,
+    day = this.clock.day, minute = this.clock.minute): Promise<void> {
     return this.saves.write({
-      version: 3, day: this.clock.day, minute: this.clock.minute, position,
-      gold: balance, volume: this.audio.volume, objects: { ...this.objects }, alchemy,
+      version: 4, day, minute, position,
+      gold: balance, volume: this.audio.volume, objects: { ...this.objects }, alchemy, trade,
     });
   }
 
