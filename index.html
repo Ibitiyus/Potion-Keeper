@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#14131a" />
+    <title>Potion Keeper: Beyond the Fog</title>
+  </head>
+  <body>
+    <main class="layout" id="game-layout" tabindex="-1">
+      <header class="masthead">
+        <div class="brand"><i class="flask" aria-hidden="true"></i> POTION KEEPER</div>
+        <span class="chapter">Глава I <i aria-hidden="true"></i> Алхимическая лавка</span>
+      </header>
+
+      <section id="stage" class="stage" aria-label="Алхимическая лавка">
+        <div id="canvas-slot" class="canvas-slot" aria-hidden="true"></div>
+        <span class="corner top-left"></span><span class="corner top-right"></span>
+        <span class="corner bottom-left"></span><span class="corner bottom-right"></span>
+        <div id="title-screen" class="title-screen">
+          <div class="title-copy">
+            <p class="eyebrow"><span aria-hidden="true"></span> BEYOND THE FOG</p>
+            <h1>Potion<br />Keeper</h1>
+            <p class="intro">На краю туманного леса ещё горит свет в окнах старой алхимической лавки.</p>
+            <button type="button" class="start" id="start" disabled>
+              Войти в лавку <span aria-hidden="true">→</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="hud" class="hud" hidden>
+          <div class="location"><i aria-hidden="true"></i> Алхимическая лавка</div>
+          <button type="button" class="back" id="back" aria-label="Вернуться на стартовый экран">‹ <span>Меню</span></button>
+          <div id="joystick" class="joystick" aria-label="Сенсорный джойстик">
+            <div class="joystick-cross"></div>
+            <div id="stick" class="stick"></div>
+          </div>
+          <aside class="notice" id="notice" aria-live="polite" hidden>
+            <strong id="notice-title"></strong>
+            <span id="notice-text"></span>
+          </aside>
+          <button type="button" class="interact" id="interact">
+            <kbd aria-hidden="true">E</kbd><span id="target">Осмотреть</span>
+          </button>
+        </div>
+      </section>
+
+      <footer class="footer">
+        <span class="build"><i aria-hidden="true"></i> Прототип <span>0.1.0</span></span>
+        <div class="key-guide">
+          <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Движение</span>
+          <span><kbd>E</kbd> Осмотр</span>
+        </div>
+      </footer>
+    </main>
+
+    <section id="rotate-screen" class="rotate-screen" hidden>
+      <span class="rotate-icon" aria-hidden="true"></span>
+      <h2>Поверните устройство</h2>
+      <p>Лавка открывается в горизонтальном режиме.</p>
+    </section>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

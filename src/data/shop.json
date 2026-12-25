@@ -1,0 +1,21 @@
+{
+  "columns": 24,
+  "rows": 13,
+  "spawn": { "x": 386, "y": 244 },
+  "walls": [
+    { "x": 0, "y": 0, "width": 768, "height": 96 },
+    { "x": 0, "y": 96, "width": 48, "height": 288 },
+    { "x": 720, "y": 96, "width": 48, "height": 288 },
+    { "x": 0, "y": 384, "width": 768, "height": 32 }
+  ],
+  "objects": [
+    { "id": "shelf-left", "kind": "shelf", "x": 118, "y": 124, "width": 90, "height": 22 },
+    { "id": "shelf-right", "kind": "shelf", "x": 631, "y": 125, "width": 90, "height": 22 },
+    { "id": "desk", "kind": "desk", "x": 440, "y": 153, "width": 102, "height": 30, "label": "Рабочий стол", "text": "На столе лежат ступка, пустые флаконы и лист с заметками прежнего хозяина." },
+    { "id": "cauldron", "kind": "cauldron", "x": 522, "y": 249, "width": 55, "height": 34, "label": "Алхимический котёл", "text": "На дне котла ещё тлеют угли. Пахнет можжевельником." },
+    { "id": "counter", "kind": "counter", "x": 192, "y": 239, "width": 110, "height": 33, "label": "Прилавок", "text": "Прилавок вытерт начисто. Первых покупателей ещё нет." },
+    { "id": "crate", "kind": "crate", "x": 665, "y": 330, "width": 54, "height": 29, "label": "Ящик с припасами", "text": "В ящике запас стекла и связка сухих трав." },
+    { "id": "plant-left", "kind": "plant", "x": 72, "y": 339, "width": 22, "height": 18 },
+    { "id": "plant-right", "kind": "plant", "x": 689, "y": 180, "width": 22, "height": 18 }
+  ]
+}
