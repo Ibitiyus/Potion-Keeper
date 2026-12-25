@@ -37,6 +37,7 @@ export class GameInterface {
   private requestedAction = false;
   private noticeTimer: number | undefined;
   private playing = false;
+  private revision = 0;
 
   constructor() {
     this.panel = new ControlPanel(this.hud, this.resetInput);
@@ -81,6 +82,11 @@ export class GameInterface {
     return this.playing && !this.orientation.matches && !document.hidden && document.hasFocus() && !this.dialog.open && !this.panel.dialog.open && !this.alchemyDialog.open;
   }
 
+  get inputRevision(): number { return this.revision; }
+
+  get tapMoveEnabled(): boolean { return this.panel.tapMove; }
+  get manualInputEngaged(): boolean { return this.joystick.engaged; }
+
   get worldZoom(): number {
     return this.playing ? this.panel.zoom : 1;
   }
@@ -118,7 +124,9 @@ export class GameInterface {
   }
 
   setTarget(target?: ShopObject): void {
-    this.targetText.textContent = target?.verb ?? target?.label ?? 'Осмотреть';
+    const label = target?.verb ?? target?.label ?? 'Осмотреть';
+    if (this.targetText.textContent !== label) this.targetText.textContent = label;
+    this.actionButton.setAttribute('aria-label', label);
     this.actionButton.classList.toggle('is-ready', Boolean(target));
   }
 
@@ -213,6 +221,7 @@ export class GameInterface {
   }
 
   private readonly resetInput = (): void => {
+    this.revision++;
     this.keyboard.reset();
     this.joystick.reset();
     this.releaseAction();

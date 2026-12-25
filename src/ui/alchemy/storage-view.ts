@@ -2,7 +2,7 @@ import { categories, itemById } from '../../game/alchemy/catalog.ts';
 import type { Category } from '../../game/alchemy/catalog.ts';
 import type { AlchemyProgress } from '../../game/alchemy/brewing.ts';
 import { moveStack, sortSlots, transferStack } from '../../game/alchemy/inventory.ts';
-import { button, describe, node, pressed, sprite } from './elements.ts';
+import { button, describe, node, pressed, sprite, iconButton, quantityControl } from './elements.ts';
 
 type Container = 'bag' | 'chest';
 type Commit = (previous: AlchemyProgress, next: AlchemyProgress, success: string) => void;
@@ -38,8 +38,8 @@ export class StorageView {
     const toolbar = node('div', 'alchemy-toolbar');
     const occupied = slots.filter(Boolean).length;
     if (chestAccess) {
-      toolbar.append(pressed(button('Инвентарь', () => chooseContainer('bag')), this.container === 'bag'),
-        pressed(button('Сундук', () => chooseContainer('chest')), this.container === 'chest'));
+      toolbar.append(pressed(iconButton('bag','Инвентарь', () => chooseContainer('bag')), this.container === 'bag'),
+        pressed(iconButton('chest','Сундук', () => chooseContainer('chest')), this.container === 'chest'));
     }
     const filter = node('select');
     filter.setAttribute('aria-label', 'Категория предметов');
@@ -52,7 +52,7 @@ export class StorageView {
       this.cancelSelection();
       update();
     });
-    toolbar.append(filter, button('Сортировать', () => {
+    toolbar.append(filter, iconButton('sort','Сортировать', () => {
       this.cancelSelection();
       commit(progress, { ...progress, [this.container]: sortSlots(slots) }, 'Предметы отсортированы.');
     }), node('span', 'alchemy-muted', `${occupied}/${slots.length}`));
@@ -98,7 +98,8 @@ export class StorageView {
     const selected = this.selected;
     const stack = selected === undefined ? null : slots[selected];
     if (stack && selected !== undefined) {
-      detail.append(describe(stack,analyzer));
+      const description=describe(stack,analyzer);
+      const heading=description.querySelector('.item-heading');if(heading)detail.append(heading);
       if (this.moving) {
         detail.append(node('p', 'alchemy-muted', this.moving === 'move' ? 'Выберите ячейку назначения.'
           : `Выберите ячейку для ${this.amount} шт.`), button('Отменить перенос', () => {
@@ -106,7 +107,7 @@ export class StorageView {
           update();
         }));
       } else {
-        const actions = node('div', 'alchemy-toolbar');
+        const actions = node('div', 'alchemy-toolbar storage-actions');
         const amount = node('input');
         amount.type = 'number';
         amount.inputMode = 'numeric';
@@ -115,7 +116,7 @@ export class StorageView {
         amount.value = String(this.amount);
         amount.setAttribute('aria-label', 'Количество для разделения или переноса');
         amount.addEventListener('input', () => { this.amount = amount.valueAsNumber; });
-        if (stack.quantity > 1) actions.append(amount);
+        if (stack.quantity > 1) actions.append(quantityControl(amount));
         actions.append(button('Переместить', () => {
           this.filter = 'all';
           this.moving = 'move';
@@ -146,6 +147,7 @@ export class StorageView {
         }
         detail.append(actions);
       }
+      detail.append(description);
     } else {
       detail.append(node('p', 'alchemy-muted', 'Коснитесь предмета, чтобы увидеть его свойства и доступные действия.'));
     }

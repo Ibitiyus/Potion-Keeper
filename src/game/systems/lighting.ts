@@ -12,24 +12,25 @@ export class Lighting {
     texture(scene.textures, 'glow', 76, 76, r => {
       for (let y = 0; y < 76; y += 2) {
         for (let x = 0; x < 76; x += 2) {
-          const opacity = Math.max(0, 1 - Math.hypot(x - 37, y - 37) / 37);
-          if (opacity) r(`rgba(255,255,255,${(opacity * opacity).toFixed(2)})`, x, y, 2, 2);
+          const falloff = Math.max(0, 1 - Math.hypot(x - 37, y - 37) / 37);
+          const opacity = Math.round(falloff * falloff * 12) / 12;
+          if (opacity) r(`rgba(255,255,255,${opacity.toFixed(3)})`, x, y, 2, 2);
         }
       }
     });
     this.glazing = scene.add.graphics().setDepth(2);
     this.shade = scene.add.rectangle(0, 0, width, height, 0x171d36).setOrigin(0).setDepth(500);
-    this.lamps = [[574, 95, 0xefab61, 2], [223, 68, 0xe8c48a, .8],
-      [375, 68, 0xe8c48a, .8], [633, 89, 0x9b83cb, 1.15], [516, 132, 0x83a59b, 1]]
+    this.lamps = [[575, 68, 0xefad62, 2.2], [221, 68, 0xffc778, 1.65],
+      [373, 68, 0xffca80, 1.65], [632, 95, 0x97b3df, 1.25], [522, 148, 0x8bc4a7, 1.65], [522, 172, 0xf19a57, 1.05]]
       .map(([x, y, color, size]) => scene.add.image(x, y, 'glow')
-        .setTint(color).setScale(size).setDepth(501));
+        .setTint(color).setScale(size).setDepth(501).setBlendMode('ADD'));
   }
 
   update(time: number, minute: number, weather: Weather): void {
     const dark = shadeAt(minute);
     this.shade.setAlpha(dark + (weather === 'clear' ? 0 : .065));
-    this.lamps.forEach((lamp, index) => lamp.setAlpha(.21 + dark * .34
-      + Math.sin(time / (47 + index * 23)) * .055 + Math.sin(time / 137) * .034));
+    this.lamps.forEach((lamp, index) => lamp.setAlpha(.24 + dark * .48
+      + Math.sin(time / (85 + index * 31)) * .035 + Math.sin(time / 193) * .025));
     this.glazing.clear();
     for (const x of this.windows) {
       for (const offset of [6, 27]) {

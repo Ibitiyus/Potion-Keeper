@@ -6,7 +6,7 @@ import { itemById } from '../../game/alchemy/catalog.ts';
 import type { Recipe } from '../../game/alchemy/catalog.ts';
 import { countItem } from '../../game/alchemy/inventory.ts';
 import type { Stack } from '../../game/alchemy/inventory.ts';
-import { button, describe, node, sprite } from './elements.ts';
+import { button, describe, node, sprite, iconButton } from './elements.ts';
 
 const ingredientItems = [...itemById.values()].filter(item => item.category === 'ingredient');
 const bases = [...itemById.values()].filter(item => item.category === 'base');
@@ -66,7 +66,7 @@ export class BrewView {
     shelf.append(available);
 
     const center = node('section', 'brew-center');
-    center.append(node('h3', '', 'Котёл'));
+    center.append(node('h3', '', `Котёл · ${this.ingredients.length}/4`));
     const cauldron = node('div', 'brew-cauldron');
     cauldron.setAttribute('aria-hidden', 'true');
     const vapor = node('div', 'brew-vapor');
@@ -90,7 +90,12 @@ export class BrewView {
       if (picked) slot.append(sprite(picked.icon));
       selection.append(slot);
     }
-    center.append(cauldron, selection, node('p', 'alchemy-muted', `${this.ingredients.length}/4 компонента · от двух`));
+    const stage=node('div','brew-stage');
+    const stageLine=node('div','brew-stage-line');stageLine.append(node('strong','',stages[reaction.stage] ?? 'Готово'),node('span','alchemy-muted',`${Math.min(4,reaction.stage+1)}/4`));
+    const meter=node('div','stage-meter'); for(let i=0;i<4;i++){const part=node('i');part.dataset.done=String(i<reaction.stage);part.dataset.active=String(i===reaction.stage);meter.append(part);}
+    stage.append(stageLine,meter);
+    const feedback=reaction.toxicity>15?'Над котлом темнеет дым.':reaction.temperature<reaction.target-9?'Смесь остывает. Усильте нагрев.':reaction.temperature>reaction.target+9?'Крупные пузыри. Убавьте нагрев.':'Жидкость светится ровно.';
+    center.append(cauldron,selection,stage,node('p','brew-feedback',feedback));
 
     const settings = node('section', 'brew-settings');
     const parameters = node('div', 'brew-parameters');
@@ -101,7 +106,7 @@ export class BrewView {
     base.add(new Option('Выберите основу', ''));
     for (const item of bases) {
       const quantity = countItem(progress.bag, item.id);
-      const option = new Option(`${item.name} · ${quantity}`, item.id);
+      const option = new Option(`${item.id==='water'?'Вода':item.name} · ${quantity}`, item.id);
       option.disabled = !quantity;
       base.add(option);
     }
@@ -124,7 +129,15 @@ export class BrewView {
     slider.max = '100';
     slider.value = String(this.temperature);
     slider.setAttribute('aria-label', 'Температура котла');
-    heat.append(label, slider);
+    const heatRow=node('div','brew-heat');
+    const adjustHeat=(delta:number)=>{
+      this.temperature=Math.min(100,Math.max(0,this.temperature+delta));
+      slider.value=String(this.temperature);
+      updateProcess();
+    };
+    const cooler=button('−',()=>adjustHeat(-10));cooler.setAttribute('aria-label','Уменьшить нагрев');
+    const hotter=button('+',()=>adjustHeat(10));hotter.setAttribute('aria-label','Увеличить нагрев');
+    heatRow.append(cooler,slider,hotter);heat.append(label,heatRow);
     const mixingLabel = node('output', 'alchemy-muted');
     const updateProcess = () => {
       temperature.value = equipment.includes('thermometer') ? `${this.temperature}°` : ['Слабый','Умеренный','Сильный','Очень сильный'][Math.min(3,Math.floor(this.temperature/25))];
@@ -149,9 +162,9 @@ export class BrewView {
       if (!this.actions.length) this.steps=this.steps.map(s=>({...s,method:this.method}));
       render();
     };
-    parameters.append(node('p','alchemy-muted',this.actions.length ?
-      'Пока настой не разлит, можно добавить компонент. Способ обработки применяется к новой порции.' :
-      'До нагрева способ обработки применяется к выбранным компонентам.'));
+    const methodLabel=node('label','brew-field');methodLabel.append(node('span','','Обработка'),method);
+    const fields=node('div','brew-fields');fields.append(baseLabel,methodLabel);
+    parameters.append(fields,heat);
     if(reaction.toxicity>15) vapor.style.filter='brightness(.35)';
     if(reaction.stage===4 && reaction.stability>=70) particles.style.filter='sepia(1) saturate(4)';
     if(reaction.homogeneity<30 && this.actions.length) cauldron.title='На дне виден осадок';
@@ -163,9 +176,11 @@ export class BrewView {
         !this.actions.length ? '3. Поставьте умеренный нагрев, перемешайте и нажмите «Наблюдать реакцию».' :
         reaction.stage<4 ? '4. Следите за дымом и пузырьками. Регулируйте нагрев и мешалку между наблюдениями.' :
         '5. Реакция завершена. Нажмите «Сварить», чтобы разлить настой.';
-      parameters.append(node('p','grimoire-summary','Первый настой · '+guide));
+      const tutorial=node('details','brew-tutorial');
+      tutorial.append(node('summary','','Помощь · первый настой'),node('p','',guide));parameters.append(tutorial);
+      center.append(node('p','brew-guide',guide));
     }
-    const advance = button('Наблюдать реакцию', () => {
+    const advance = iconButton('eye','Наблюдать реакцию', () => {
       this.actions.push({ heat: this.temperature, stir: this.mixing });
       render();
     });
@@ -183,21 +198,20 @@ export class BrewView {
       });
       parameters.append(prep);
     }
-    parameters.append(method, node('p', '', stages[reaction.stage] ?? 'Реакция завершена'),
-      node('p', '', reaction.toxicity > 15 ? 'Над котлом темнеет дым.' : reaction.temperature < reaction.target - 9 ? 'Смесь остывает. Усильте нагрев.' : reaction.temperature > reaction.target + 9 ? 'Крупные пузыри. Убавьте нагрев.' : 'Жидкость светится ровно.'));
-    actions.append(advance, button('Остановить мешалку', () => { this.mixing = 0; updateProcess(); }));
-    const stir = button('Перемешать', () => {
+    const stop=iconButton('stop','Остановить мешалку',()=>{this.mixing=0;updateProcess();});
+    const stir = iconButton('stir','Перемешать', () => {
       this.mixing = Math.min(100, this.mixing + 20);
       updateProcess();
       cauldron.animate([{ rotate: '0deg' }, { rotate: '-2deg' }, { rotate: '2deg' }, { rotate: '0deg' }], 240);
     });
     stir.disabled = !this.base || !this.ingredients.length;
-    const finish = button('Сварить', () => brew(this.input()), 'alchemy-primary');
+    const finish = iconButton('vial','Сварить', () => brew(this.input()), 'alchemy-primary');
     finish.setAttribute('aria-label', 'Сварить зелье');
     const enough = this.ingredients.every(id => countItem(progress.bag, id) >= this.ingredients.filter(other => other === id).length);
     finish.disabled = !this.actions.length || !this.base || countItem(progress.bag, this.base) < 1 || this.ingredients.length < 2 || !enough;
-    parameters.append(baseLabel, heat);
-    actions.append(mixingLabel, stir, finish);
+    // Keep the four frequently used controls and the mixing indicator in view.
+    center.insertBefore(mixingLabel,stage);
+    actions.append(stir,stop,advance,finish);
     settings.append(parameters, actions);
     const recipe = resolveBrew(progress,input);
     if (recipe && progress.discovered.includes(recipe.id)) {

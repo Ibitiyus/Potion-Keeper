@@ -6,7 +6,7 @@ import {
   stockDisplay, takeDisplay, setDisplayPrice, buyUpgrade, tradeSummary, marketValue, customerById, UPGRADES,
   type TradeContext, type TradeState,
 } from '../../game/systems/trade.ts';
-import { button, describe, node, sprite } from './elements.ts';
+import { button, describe, node, sprite, glyph, iconButton, quantityControl } from './elements.ts';
 import type { Stack } from '../../game/alchemy/inventory.ts';
 
 export type TradePanel = 'trade' | 'display' | 'upgrades' | 'day';
@@ -33,7 +33,7 @@ function amount(label: string, value: number, min: number, max: number): HTMLInp
 }
 function labeled(label: string, control: HTMLElement): HTMLElement {
   const wrapper = node('label', 'trade-field');
-  wrapper.append(node('span', '', label), control);
+  wrapper.append(node('span', '', label), control instanceof HTMLInputElement && control.type==='number' ? quantityControl(control,label.includes('%')?5:1) : control);
   return wrapper;
 }
 
@@ -64,7 +64,8 @@ export class TradeView {
     const minute = Math.floor(session.clock.minute);
     const root = node('div', 'trade-board');
     const bar = node('section', 'trade-bar');
-    bar.append(node('h3', '', currency(gold)), node('p', '', `Репутация ${trade.reputation} · ${rank(trade.reputation)}`));
+    const balance=node('h3','item-heading');balance.append(glyph('coin'),document.createTextNode(currency(gold)));
+    bar.append(balance, node('p', '', `Репутация ${trade.reputation} · ${rank(trade.reputation)}`));
     root.append(bar);
     const commit = (result: ReturnType<typeof sellOffer>, fallback: string) => {
       if (!result.ok) { status(result.reason || fallback); return; }
@@ -168,7 +169,7 @@ export class TradeView {
       const shelf = node('div', 'trade-grid');
       trade.display.forEach((entry, index) => {
         if (!entry) {
-          shelf.append(node('article', 'trade-card trade-empty', `Полка ${index + 1} · пусто`)); return;
+          const empty=node('article','trade-empty trade-empty-shelf');empty.append(glyph('display'),node('span','',`Полка ${index+1} · пусто`));shelf.append(empty);return;
         }
         const card = productCard(entry.stack);
         card.append(node('p','',`Полка ${index + 1} · цена ${entry.percent}%`));
@@ -199,7 +200,7 @@ export class TradeView {
         const card=node('article','trade-card');
         card.append(node('h3','',u.label),node('p','',u.description),node('p','','Стоимость: '+currency(u.cost)));
         const owned=trade.upgrades.includes(u.id);
-        const b=button(owned?'Установлено':u.id==='greenhouse'?'В будущем':'Улучшить',()=>commit(buyUpgrade(ctx,u.id),'Улучшение приобретено.'),'alchemy-primary');
+        const b=iconButton('upgrades',owned?'Установлено':u.id==='greenhouse'?'В будущем':'Улучшить',()=>commit(buyUpgrade(ctx,u.id),'Улучшение приобретено.'),'alchemy-primary');
         b.disabled=owned || u.id==='greenhouse' || gold<u.cost;
         card.append(b);grid.append(card);
       }

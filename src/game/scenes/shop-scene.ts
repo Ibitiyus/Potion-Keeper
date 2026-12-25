@@ -18,7 +18,8 @@ import { makeRoom } from '../art/room.ts';
 import { shop } from '../layout.ts';
 import { GAME_HEIGHT, GAME_WIDTH, INTERACTION_RANGE, PLAYER_SPEED, TILE_SIZE } from '../metrics.ts';
 import { footprint, nearestInteractive } from '../model.ts';
-import type { Box, ShopObject } from '../model.ts';
+import type { Box, Point, ShopObject } from '../model.ts';
+import { canvasPoint, reachDistance, WalkRoutes } from '../input/walk-route.ts';
 import type { GameInterface } from '../../ui/interface.ts';
 
 const roomWidth = shop.columns * TILE_SIZE;
@@ -33,6 +34,17 @@ export class ShopScene extends Phaser.Scene {
   private readonly alchemyPanels = new AlchemyPanels(this.session, () => this.keeper);
   private readonly boxes = [...shop.walls, ...shop.objects.map(footprint)];
   private candidates: ShopObject[] = [];
+  private readonly route = new WalkRoutes(roomWidth, roomHeight, this.boxes);
+  private readonly stationImages = new Map<string,Phaser.GameObjects.Image>();
+  private path:Point[]=[];
+  private pendingStation?:ShopObject;
+  private pathMarker?:Point;
+  private gesture?:{id:number;x:number;y:number;revision:number};
+  private lastInputRevision=-1;
+  private routeLastStep?:Point;
+  private routeStall=0;
+  private routeRetries=0;
+  private walkPaint!:Phaser.GameObjects.Graphics;
   private illumination!: Lighting;
   private cat!: ShopCat;
   private guests!: ShopGuests;
@@ -64,14 +76,14 @@ export class ShopScene extends Phaser.Scene {
 
     this.boxes.forEach(addBarrier);
     for (const prop of shop.objects) {
-      this.add.image(prop.x, prop.y, prop.kind).setOrigin(0.5, 1).setDepth(prop.y);
+      this.stationImages.set(prop.id,this.add.image(prop.x, prop.y, prop.kind).setOrigin(0.5, 1).setDepth(prop.y));
 
     }
 
     this.keeper = this.physics.add.sprite(shop.spawn.x, shop.spawn.y, 'keeper-south-0')
       .setOrigin(0.5, 1)
       .setDepth(shop.spawn.y);
-    this.keeper.setSize(14, 8).setOffset(8, 27);
+    this.keeper.setSize(14, 8).setOffset(this.keeper.width/2-7, this.keeper.height-9);
     this.physics.add.collider(this.keeper, barriers);
     this.cameras.main
       .setBounds(0, 0, roomWidth, roomHeight)
@@ -80,6 +92,8 @@ export class ShopScene extends Phaser.Scene {
     this.cat = new ShopCat(this.add.image(0, 0, 'cat-sleep').setOrigin(.5, 1), shop.catRoute);
     this.candidates = [...shop.objects, this.cat.target];
     this.highlight = this.add.graphics().setDepth(3);
+    this.walkPaint=this.add.graphics().setDepth(4);
+    this.bindWorldTaps();
     void this.restore();
     if (import.meta.env.DEV) {
       void import('../systems/debug.ts').then(({ mountDebug }) => {
@@ -167,7 +181,15 @@ export class ShopScene extends Phaser.Scene {
       }
     }
 
-    const movement = this.active ? this.ui.movement : { x: 0, y: 0 };
+    if(this.lastInputRevision!==this.ui.inputRevision || !this.active || !this.ui.tapMoveEnabled){
+      this.lastInputRevision=this.ui.inputRevision;
+      this.cancelWalk();
+    }
+    const manual = this.active ? this.ui.movement : {x:0,y:0};
+    const action=this.ui.consumeAction()&&this.active;
+    if(manual.x||manual.y||action||this.ui.manualInputEngaged) this.cancelWalk();
+    const movement = this.active && !action && !manual.x && !manual.y
+      ? this.followRoute(delta) : manual;
     this.keeper.setVelocity(movement.x * PLAYER_SPEED, movement.y * PLAYER_SPEED);
     this.keeper.setDepth(Math.round(this.keeper.y));
     const moving = movement.x !== 0 || movement.y !== 0;
@@ -193,7 +215,105 @@ export class ShopScene extends Phaser.Scene {
       this.target = target;
       this.ui.setTarget(target);
     }
-    if (this.ui.consumeAction() && this.active) this.interact(target);
+    if (action) this.interact(target);
+    this.drawRoute(time);
+  }
+
+  private cancelWalk():void {
+    this.path=[];this.pendingStation=undefined;this.pathMarker=undefined;
+    this.gesture=undefined;this.routeLastStep=undefined;this.routeStall=0;this.routeRetries=0;
+  }
+  private bindWorldTaps():void {
+    const canvas=this.game.canvas;
+    const down=(event:PointerEvent)=>{
+      if(event.button!==0||!this.ui.active||!this.ui.tapMoveEnabled||this.ui.manualInputEngaged||this.gesture) return;
+      this.gesture={id:event.pointerId,x:event.clientX,y:event.clientY,revision:this.ui.inputRevision};
+      if(event.cancelable) event.preventDefault();
+      try{canvas.setPointerCapture(event.pointerId);}catch{/* release outside cancels naturally */}
+    };
+    const up=(event:PointerEvent)=>{
+      const tap=this.gesture;
+      if(tap?.id!==event.pointerId) return;
+      this.gesture=undefined;
+      if(!this.ui.active||!this.ui.tapMoveEnabled||tap.revision!==this.ui.inputRevision||this.ui.manualInputEngaged||
+        Math.hypot(event.clientX-tap.x,event.clientY-tap.y)>14) return;
+      const rect=canvas.getBoundingClientRect();
+      const p=canvasPoint({x:event.clientX,y:event.clientY},{x:rect.x,y:rect.y,width:rect.width,height:rect.height},GAME_WIDTH,GAME_HEIGHT);
+      if(!p) return;
+      this.tapWorld(this.cameras.main.getWorldPoint(p.x,p.y));
+      if(event.cancelable) event.preventDefault();
+    };
+    const cancel=(e:PointerEvent)=>{if(this.gesture?.id===e.pointerId)this.gesture=undefined;};
+    canvas.addEventListener('pointerdown',down);
+    canvas.addEventListener('pointerup',up);
+    canvas.addEventListener('pointercancel',cancel);
+    canvas.addEventListener('lostpointercapture',cancel);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN,()=>{
+      canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointerup',up);
+      canvas.removeEventListener('pointercancel',cancel);canvas.removeEventListener('lostpointercapture',cancel);
+    });
+  }
+
+  private stationAt(p:Point):ShopObject|undefined {
+    // Match the visible sprite, not just its small footprint on the floor.
+    return this.candidates
+      .filter(o=>{
+        if(!o.action||!o.label) return false;
+        const b=this.stationImages.get(o.id)?.getBounds();
+        const x=b?.x??o.x-o.width/2,y=b?.y??o.y-o.height-4;
+        const w=b?.width??o.width,h=b?.height??o.height+4;
+        return p.x>=x-3&&p.x<=x+w+3&&p.y>=y-3&&p.y<=y+h+3;
+      }).sort((a,b)=>b.y-a.y||Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0];
+  }
+
+  private tapWorld(point:Point):void {
+    this.cancelWalk();
+    const station=this.stationAt(point);
+    if(station&&reachDistance(this.keeper,station)<=(station.radius??INTERACTION_RANGE)){
+      this.keeper.setVelocity(0);this.interact(station);return;
+    }
+    const path=this.route.find(this.keeper,point,station);
+    if(!path) return;
+    this.path=path;this.pendingStation=station;this.pathMarker=path.at(-1)??point;
+  }
+  private followRoute(delta:number):Point {
+    const zero={x:0,y:0};
+    if(!this.path.length&&!this.pendingStation) return zero;
+    if(this.pendingStation && reachDistance(this.keeper,this.pendingStation)<=(this.pendingStation.radius??INTERACTION_RANGE)-2){
+      const target=this.pendingStation;
+      this.cancelWalk();this.interact(target);return zero;
+    }
+    while(this.path.length&&Math.hypot(this.keeper.x-this.path[0].x,this.keeper.y-this.path[0].y)<1.9) this.path.shift();
+    if(!this.path.length){
+      if(this.pendingStation&&this.routeRetries++<2){
+        const obj=this.pendingStation;
+        this.path=this.route.find(this.keeper,obj,obj)??[];
+        this.pathMarker=this.path.at(-1);
+      }
+      if(!this.path.length){this.cancelWalk();return zero;}
+    }
+    // Guard against unexpected obstruction and physics rounding; don't push forever.
+    const current={x:this.keeper.x,y:this.keeper.y};
+    if(this.routeLastStep&&Phaser.Math.Distance.BetweenPoints(this.routeLastStep,current)<.2) this.routeStall+=delta;
+    else this.routeStall=0;
+    this.routeLastStep=current;
+    if(this.routeStall>480){this.cancelWalk();return zero;}
+    const next=this.path[0];
+    const dx=next.x-current.x,dy=next.y-current.y,dist=Math.hypot(dx,dy);
+    if(!dist) return zero;
+    const scale=Math.min(1,dist/(PLAYER_SPEED*Math.max(delta,17)/1000));
+    return {x:dx/dist*scale,y:dy/dist*scale};
+  }
+
+  private drawRoute(time:number):void {
+    this.walkPaint.clear();
+    if(!this.pathMarker||!this.active)return;
+    const {x,y}=this.pathMarker;
+    const pulse=1+Math.sin(time/140)*1.2;
+    this.walkPaint.lineStyle(1,0xf5c990,.84);
+    this.walkPaint.strokeEllipse(x,y-2,14+pulse,6+pulse);
+    this.walkPaint.fillStyle(0xf5c990,.9);
+    this.walkPaint.fillRect(Math.floor(x)-1,Math.floor(y)-2,3,2);
   }
 
   private interact(target?: ShopObject): void {

@@ -3,7 +3,7 @@ import type { AlchemyProgress } from '../../game/alchemy/brewing.ts';
 import { effectById, itemById, items, recipes } from '../../game/alchemy/catalog.ts';
 import type { Recipe } from '../../game/alchemy/catalog.ts';
 import { countItem } from '../../game/alchemy/inventory.ts';
-import { button, node, pressed, sprite } from './elements.ts';
+import { button, node, pressed, sprite, glyph, iconButton } from './elements.ts';
 
 const sections = ['Ингредиенты', 'Рецепты', 'Магические свойства', 'Статистика'] as const;
 type Section = typeof sections[number];
@@ -19,7 +19,7 @@ export class Grimoire {
     const nav = node('nav', 'alchemy-toolbar');
     nav.setAttribute('aria-label', 'Разделы гримуара');
     for (const section of sections) {
-      nav.append(pressed(button(section, () => { this.section = section; update(); }), this.section === section));
+      nav.append(pressed(iconButton(({Ингредиенты:'leaf',Рецепты:'grimoire','Магические свойства':'effect',Статистика:'day'} as const)[section],section, () => { this.section = section; update(); }), this.section === section));
     }
     const pages = node('div', 'grimoire-pages');
     if (this.section === 'Ингредиенты') this.ingredients(pages, progress);
@@ -58,7 +58,8 @@ export class Grimoire {
       const parts = recipe.ingredients.map(id => itemById.get(id)!.name).join(' + ');
       const rank=masteryRank(progress.mastery?.[recipe.id], true);
       card.append(heading);
-      card.append(node('p','', 'Освоение: '+ranks[rank]+' · '+rank+'/5'));
+      const mastery=node('div','recipe-mastery');mastery.append(node('span','',ranks[rank]+' · '+rank+'/5'));
+      const meter=node('div','stage-meter');for(let i=1;i<=5;i++){const part=node('i');part.dataset.done=String(i<=rank);meter.append(part);}mastery.append(meter);card.append(mastery);
       const hints=[
         'Повторяйте удачный опыт и пробуйте другой способ подготовки.',
         'На связывании важна однородность, а на заключительной стадии смеси нужен покой.',
@@ -74,7 +75,7 @@ export class Grimoire {
         node('p', '', `${recipe.temperature}° · базовая цена ${item.baseValue} зол.`),
         node('p', 'alchemy-muted', `Приготовлено ${stat?.count ?? 0} · лучший результат ${stat?.best ?? 0}/100`));
       const buttons = node('div', 'alchemy-toolbar');
-      const automatic = button('Сварить быстро', () => quick(recipe), 'alchemy-primary');
+      const automatic = iconButton('vial','Сварить быстро', () => quick(recipe), 'alchemy-primary');
       const bag = progress.bag;
       const enough = countItem(bag, recipe.base) > 0 && recipe.ingredients.every(id =>
         countItem(bag, id) >= recipe.ingredients.filter(part => part === id).length);
@@ -110,7 +111,7 @@ export class Grimoire {
     for (const id of known) {
       const effect = effectById.get(id)!;
       const card = node('article', 'grimoire-card');
-      card.append(node('h3', '', effect.name));
+      const heading=node('div','item-heading');heading.append(glyph('effect'),node('h3','',effect.name));card.append(heading);
       if (!effect.available) card.append(node('p', 'alchemy-muted', 'Доступно для изучения. Применение пока недоступно.'));
       pages.append(card);
     }

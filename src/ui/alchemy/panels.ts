@@ -10,10 +10,11 @@ import type { Point } from '../../game/model.ts';
 import { BrewView } from './brew-view.ts';
 import { Grimoire } from './grimoire.ts';
 import { StorageView } from './storage-view.ts';
-import { button, pressed, node } from './elements.ts';
+import { button, pressed, node, glyph, iconButton, sprite } from './elements.ts';
 import './panels.css';
 
 type Panel = TradePanel | 'supplier' | 'bag' | 'chest' | 'cauldron' | 'grimoire';
+const shortLabels: Partial<Record<Panel,string>>={cauldron:'Котёл',supplier:'Закупки',bag:'Сумка',day:'Итоги'};
 const labels: Record<Panel, string> = {
   trade: 'Прилавок', display: 'Витрина', upgrades: 'Улучшения', day: 'Итоги дня', supplier: 'Закупки у Агаты', bag: 'Инвентарь', chest: 'Сундук ингредиентов', cauldron: 'Алхимический котёл', grimoire: 'Гримуар',
 };
@@ -59,11 +60,11 @@ export class AlchemyPanels {
 
   private readonly render = (): void => {
     const { alchemy, trade, gold } = this.session;
-    const tabs = this.tabs.length > 1 ? this.tabs.map(panel => pressed(button(panel === 'cauldron' ? 'Котёл' : labels[panel], () => {
+    const tabs = this.tabs.length > 1 ? this.tabs.map(panel => pressed(iconButton(panel, shortLabels[panel] ?? labels[panel], () => {
       this.panel = panel;
       this.switchPanel();
     }), this.panel === panel)) : [];
-    this.title.textContent = labels[this.panel];
+    this.title.replaceChildren(glyph(this.panel),document.createTextNode(labels[this.panel]));
     this.nav.hidden = !tabs.length;
     this.nav.replaceChildren(...tabs);
     const top = this.content.scrollTop;
@@ -74,25 +75,26 @@ export class AlchemyPanels {
         (next, message) => { void this.commitCommerce(trade, alchemy, next, message); }, this.status,
         () => { void this.endDay(); }));
     } else if (this.panel === 'supplier') {
-      const shop = node('section', 'storage-detail');
-      shop.append(node('h3', '', `Баланс · ${this.session.gold} зол.`),
+      const shop = node('section', 'supplier-board');
+      const summary=node('div','trade-bar');summary.append(glyph('coin'),node('h3','',`Баланс · ${this.session.gold} зол.`),
         node('p', 'alchemy-muted', 'У каждой партии свои свойства. Редкая партия не всегда лучше устойчивой обычной.'));
-      shop.append(button('Попросить помощь Агаты', () => {
+      shop.append(summary,button('Попросить помощь Агаты', () => {
         const result = claimSupplies({ trade, alchemy, gold });
         if (!result.ok) return this.status(result.reason);
         void this.commitCommerce(trade, alchemy, result, 'Агата поделилась ингредиентами.');
       }));
       for (const id of supplyIds) {
-        const row = node('div', 'alchemy-toolbar');
-        row.append(node('strong', '', itemById.get(id)!.name));
+        const row = node('div', 'supplier-row');
+        const heading=node('div','item-heading');heading.append(sprite(itemById.get(id)!.icon),node('strong','',itemById.get(id)!.name));row.append(heading);
         for (const grade of ['common','fine','rare'] as Grade[]) {
           if (id === 'water' && grade !== 'common') continue;
           const name = { common: 'Обычная', fine: 'Отборная', rare: 'Редкая' }[grade];
-          row.append(button(`${name} · ${priceOf(id, grade)} зол.`, () => {
+          const buy=button('', () => {
             const result = purchase(alchemy, this.session.gold, this.session.clock.day, id, grade);
             if (!result) return this.status('Недостаточно золота, места или запас партии исчерпан.');
             void this.commit(alchemy, result.progress, 'Покупка в инвентаре.', undefined, result.gold);
-          }));
+          });
+          buy.append(node('span','',name),node('strong','',`${priceOf(id,grade)} зол.`));row.append(buy);
         }
         shop.append(row);
       }

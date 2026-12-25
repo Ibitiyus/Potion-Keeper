@@ -20,6 +20,8 @@ export class Joystick {
     zone.addEventListener('lostpointercapture', this.end);
   }
 
+  get engaged():boolean { return this.pointer!==undefined; }
+
   get movement(): Point {
     return this.vector;
   }
@@ -44,17 +46,22 @@ export class Joystick {
     const x = event.clientX - bounds.left;
     const y = event.clientY - bounds.top;
     if (fixed && Math.hypot(event.clientX - pad.left - pad.width / 2,
-      event.clientY - pad.top - pad.height / 2) > pad.width / 2) return;
+      event.clientY - pad.top - pad.height / 2) > pad.width * .6) return;
 
     this.pointer = event.pointerId;
-    this.radius = pad.width * .32;
+    this.radius = Math.max(12,pad.width * .34);
     this.origin = fixed
       ? { x: pad.left + pad.width / 2, y: pad.top + pad.height / 2 }
       : { x: event.clientX, y: event.clientY };
     if (!fixed) {
-      this.pad.style.setProperty('--joystick-x', `${x}px`);
-      this.pad.style.setProperty('--joystick-y', `${y}px`);
+      // The floating pad may start at the outer edge, but the drawing stays inside
+      // the safe control zone; movement still originates from the real thumb position.
+      const half = pad.width / 2;
+      const clampOnPad = (v:number, length:number) => Math.min(Math.max(half,v),Math.max(half,length-half));
+      this.pad.style.setProperty('--joystick-x', `${clampOnPad(x,bounds.width)}px`);
+      this.pad.style.setProperty('--joystick-y', `${clampOnPad(y,bounds.height)}px`);
     }
+    event.preventDefault();
     this.pad.classList.add('engaged');
     try { this.zone.setPointerCapture?.(event.pointerId); } catch { /* Window listeners cover capture failure. */ }
     this.move(event);
@@ -62,6 +69,8 @@ export class Joystick {
 
   private readonly move = (event: PointerEvent): void => {
     if (event.pointerId !== this.pointer) return;
+    if (!this.canMove()) { this.reset(); return; }
+    if(event.cancelable) event.preventDefault();
     this.render(joystickVector(event.clientX - this.origin.x, event.clientY - this.origin.y, this.radius));
   };
 
