@@ -61,8 +61,34 @@ export function validSave(value: unknown): value is Save | LegacySave | Previous
   return validAlchemy(value.alchemy, CHEST_SIZE * (value.trade.upgrades.includes('chest') ? 2 : 1)) && (value.version===4 || validProgression(value.alchemy.progression));
 }
 
+/**
+ * Stage 4.1 stored ingredient-only portions (without the base) and physical
+ * inventory addresses in recipe histories. Those addresses are not part of a
+ * recipe and are stale after consumption. Keep the actual formula, actions,
+ * preparation steps, quality, mastery and the player's inventories intact.
+ * Only legacy snapshots are normalized; current-format corruption is rejected.
+ */
+function normalizeLegacyProfiles(value: unknown): unknown {
+  if (!record(value) || ![2, 3, 4].includes(Number(value.version)) || !record(value.alchemy)) return value;
+  const alchemy = { ...value.alchemy };
+  const cleanInput = (input: unknown): unknown => {
+    if (!record(input)) return input;
+    const { portions: _portions, sources: _sources, ...formula } = input;
+    return formula;
+  };
+  if (record(alchemy.profiles)) {
+    alchemy.profiles = Object.fromEntries(Object.entries(alchemy.profiles).map(([id,input]) => [id,cleanInput(input)]));
+  }
+  if (record(alchemy.variations)) {
+    alchemy.variations = Object.fromEntries(Object.entries(alchemy.variations).map(([id,variant]) =>
+      [id,record(variant) ? { ...variant, input: cleanInput(variant.input) } : variant]));
+  }
+  return { ...value, alchemy };
+}
+
 export function migrateSave(value: unknown): Save | undefined {
   if (value === undefined) return;
+  value = normalizeLegacyProfiles(value);
   if (!validSave(value)) throw new Error('Сохранение повреждено или имеет неизвестную версию');
   if (value.version === 5) return value;
   if (value.version === 4) return {...value,version:5,alchemy:{...value.alchemy,progression:newProgression(true)}};

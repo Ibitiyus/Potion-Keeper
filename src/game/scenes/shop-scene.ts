@@ -149,7 +149,10 @@ export class ShopScene extends Phaser.Scene {
       try { audio.unlock(); } catch { /* The shop is playable without audio. */ }
     }, value => { audio.volume = value; void this.session.save(this.keeper); }, audio.volume);
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden) audio.update(0, false, 'clear', false, 0);
+      if (document.hidden) {
+        audio.update(0, false, 'clear', false, 0);
+        if (this.ui.inShop) void this.session.save(this.keeper);
+      }
     });
     this.ui.bindInventory(() => this.alchemyPanels.open('bag'));
     this.ui.bindGoal(() => this.goToGoal(), () => {void this.tutorialChoice('skip')}, () => {void this.tutorialChoice('repeat')},()=>{void this.tutorialChoice('advance')});
@@ -158,7 +161,7 @@ export class ShopScene extends Phaser.Scene {
 
   override update(time: number, elapsed: number): void {
     const delta = Math.min(elapsed, 100);
-    if(this.wasInShop&&!this.ui.inShop)void this.session.save(this.keeper);
+    if(this.wasInShop!==this.ui.inShop)void this.session.save(this.keeper);
     this.wasInShop=this.ui.inShop;
     const { audio, clock } = this.session;
     const weather = this.weatherOverride ?? clock.weather;

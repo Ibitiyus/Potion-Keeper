@@ -50,6 +50,11 @@ export class Saves {
             if ((saved?.revision ?? 0) !== this.revision) {
               throw new Error('Прогресс изменился в другой вкладке. Перезагрузите игру.');
             }
+            // Keep the original legacy record in the same transaction before
+            // replacing it; failed migrations never touch the original.
+            if (request.result && request.result.version !== snapshot.version) {
+              store.put(request.result, 'shop-backup-v' + request.result.version);
+            }
             store.put({ ...snapshot, revision: nextRevision }, 'shop');
           } catch (error) {
             failure = error;

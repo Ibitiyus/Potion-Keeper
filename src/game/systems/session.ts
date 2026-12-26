@@ -37,7 +37,7 @@ export class ShopSession {
       return save.position;
     } catch {
       this.protectedSave = true;
-      this.warn('Сохранение недоступно или повреждено. Можно играть без записи.');
+      this.warn('Не удалось загрузить сохранение. Запись защищена, чтобы не потерять прогресс. Обновите страницу.');
     }
   }
 
