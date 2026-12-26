@@ -315,7 +315,7 @@
   {
     "id": "unstable-mixture",
     "name": "Нестабильная смесь",
-    "description": "Осадок и резкий запах выдают непредсказуемое сочетание.",
+    "description": "Негодная для продажи смесь. Переработайте её в осадок или сохраните образец для изучения.",
     "category": "potion",
     "rarity": "common",
     "icon": "unstable-mixture",
@@ -324,5 +324,46 @@
     "traits": {
       "effect": "unstable"
     }
+  },
+  {
+    "id": "alchemy-residue",
+    "name": "Алхимический осадок",
+    "description": "Стабильный остаток после переработки смеси. Соберите его для будущих катализаторов и исследований. Пока не продаётся.",
+    "category": "material",
+    "rarity": "common",
+    "icon": "alchemy-residue",
+    "baseValue": 0,
+    "maxStack": 999,
+    "traits": {
+      "futureUses": [
+        "catalyst",
+        "fertilizer",
+        "research"
+      ]
+    }
+  },
+  {
+    "id": "moon-water",
+    "name": "Лунная основа",
+    "description": "Очищенная лунным светом вода. Реакция медленнее, зато настой легче стабилизировать.",
+    "category": "base",
+    "rarity": "uncommon",
+    "icon": "moon-water",
+    "baseValue": 5,
+    "maxStack": 20,
+    "traits": {
+      "solvent": "moon-water"
+    }
+  },
+  {
+    "id": "residue-catalyst",
+    "name": "Стабилизирующая соль",
+    "description": "Соль из очищенного алхимического осадка. Успокаивает реакцию, но снижает чистоту и силу настоя.",
+    "category": "material",
+    "rarity": "uncommon",
+    "icon": "residue-catalyst",
+    "baseValue": 0,
+    "maxStack": 20,
+    "traits": {}
   }
 ]

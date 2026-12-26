@@ -140,6 +140,32 @@ function table(r: Paint, counter: boolean): void {
   }
 }
 
+/** Distinct study station: the lamp, specimen rack, parchment and magnifier
+ *  are painted at the same scale as the other shop furniture. */
+function researchDesk(r: Paint): void {
+  table(r,false);
+  // Worn blue-green working mat and a brushed brass magnifier.
+  cloth(r,36,22,47,14,'#496e68');
+  r('#6f4a36',65,24,16,10);r('#c6ad7b',66,24,15,8);
+  line(r,'#b1aa76',68,28,74,25);line(r,'#668b64',70,30,77,24);
+  ellipse(r,'#292c3d',57,18,11,8);ellipse(r,'#9b7952',57,18,10,7);
+  ellipse(r,'#e1bd6e',57,18,9,6);ellipse(r,'#467475',57,18,7,5);
+  ellipse(r,'#77a4a0',56,17,6,4);line(r,'#d7eac5',52,16,55,14);
+  line(r,'#292b38',63,24,73,34);line(r,'#895f46',63,23,73,33);
+  line(r,'#d2a777',64,24,72,32);
+  // Labelled botanical samples, a folded recipe slip and a specimen rack.
+  r('#483637',7,26,22,8);r('#b69764',9,27,17,5);
+  for (const [x,y,c] of [[11,27,'#91b782'],[17,27,'#bfa36b'],[23,27,'#9d8bae']] as const){
+    ellipse(r,p.ink,x,y,3,2);ellipse(r,c,x,y,2,1);
+  }
+  r('#403337',86,14,24,13);r('#8f624a',87,15,23,11);
+  for(const [x,c] of [[88,'#76b79e'],[95,'#a5a2cf'],[102,'#c68b67']] as const){
+    r('#e2cb94',x,13,5,2);r('#263744',x,15,5,8);r(c,x+1,19,3,3);r('#cbe2c0',x+1,15,1,3);
+  }
+  r('#3a3b46',103,29,8,2);r('#d6b77c',104,28,7,1);
+  sparkle(r,55,14,'#eadc9b');
+}
+
 function cauldron(r: Paint): void {
   ellipse(r,'rgba(25,21,30,.5)',38,53,33,5);
   ellipse(r,'#67433c',37,51,27,6);ellipse(r,'#a75f42',37,49,26,5);
@@ -209,8 +235,8 @@ function plant(r: Paint, violet=false): void {
   for(const [x,y] of [[24,5],[29,14],[9,18]]){ellipse(r,'#d9b8a0',x,y,2,2);r('#a46b7d',x,y,1,1);}
 }
 export function makeFurniture(textures: Phaser.Textures.TextureManager):void {
-  const designs: Record<Extract<PropKind,'shelf'|'desk'|'counter'|'cauldron'|'crate'|'plant'> | 'shelf-right' | 'plant-right',[number,number,(r:Paint)=>void]> = {
-    shelf:[98,82,r=>shelf(r)],'shelf-right':[98,82,r=>shelf(r,true)],desk:[118,62,r=>table(r,false)],counter:[118,62,r=>table(r,true)],
+  const designs: Record<Extract<PropKind,'shelf'|'desk'|'counter'|'cauldron'|'crate'|'plant'> | 'shelf-right' | 'plant-right' | 'research-desk',[number,number,(r:Paint)=>void]> = {
+    shelf:[98,82,r=>shelf(r)],'shelf-right':[98,82,r=>shelf(r,true)],desk:[118,62,r=>table(r,false)],'research-desk':[118,62,researchDesk],counter:[118,62,r=>table(r,true)],
     cauldron:[76,59,cauldron],crate:[70,47,crate],plant:[42,48,r=>plant(r)],'plant-right':[42,48,r=>plant(r,true)],
   };
   for(const [key,[w,h,draw]] of Object.entries(designs))texture(textures,key,w,h,draw);

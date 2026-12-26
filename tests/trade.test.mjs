@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { newAlchemy, brew } from '../src/game/alchemy/brewing.ts';
 import { addItems, emptySlots, countItem } from '../src/game/alchemy/inventory.ts';
 import { recipeById } from '../src/game/alchemy/catalog.ts';
+import { newProgression } from '../src/game/alchemy/progression.ts';
 import { newTrade, openShop, closeShop, advanceTrade, nextTradeDay, selectVisibleCustomers, reputationLabel, validTrade,
   marketValue, quoteOffer, sellOffer, deferOrder, rejectOrder, stockDisplay, setDisplayPrice, takeDisplay, buyUpgrade, recordPurchase,
   tradeSummary, claimSupplies, recordBrew } from '../src/game/systems/trade.ts';
@@ -63,6 +64,9 @@ test('deferral survives reload, returns the next day, and never duplicates rewar
 });
 test('late opening does not pile up daytime visits at midnight, night trader only arrives at night',()=>{
   const {c}=fixture(2);
+  assert.equal(selectVisibleCustomers(c.trade,2,1200).some(o=>o.archetype==='faceless'),false,'Ученику не дают ночной сложный заказ');
+  c.alchemy={...c.alchemy,progression:newProgression(true)};
+  c.trade=openShop(newTrade(2,c.gold),c.alchemy,480);
   assert.equal(selectVisibleCustomers(c.trade,2,900).some(o=>o.archetype==='faceless'),false);
   assert.equal(selectVisibleCustomers(c.trade,2,1200).some(o=>o.archetype==='faceless'),true);
   const t=openShop(newTrade(1,0),c.alchemy,1439);assert.equal(t.orders.length,1);

@@ -5,7 +5,7 @@ import { selectStation,panelForAction } from '../src/game/input/station-target.t
 const map=JSON.parse(await readFile(new URL('../src/data/shop.json',import.meta.url),'utf8'));
 const station=id=>map.objects.find(o=>o.id===id);
 test('labels map to matching actual alchemy/shop panel, including workbench and door',()=>{
- for(const [id,panel] of [['desk','grimoire'],['grimoire','grimoire'],['cauldron','cauldron'],['crate','chest'],['door','trade'],['counter','trade'],['shelf-left','display'],['bed','day']]) assert.equal(panelForAction(station(id).action),panel);
+ for(const [id,panel] of [['desk','research'],['grimoire','grimoire'],['cauldron','cauldron'],['crate','chest'],['door','trade'],['counter','trade'],['shelf-left','display'],['bed','day']]) assert.equal(panelForAction(station(id).action),panel);
 });
 test('exact foreground station wins over adjacent padded bounds, fuzzy touch is bounded',()=>{
  const entries=[{object:station('desk'),bounds:{x:381,y:91,width:118,height:62},depth:153},{object:station('cauldron'),bounds:{x:484,y:111,width:76,height:59},depth:170}];

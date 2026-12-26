@@ -1,5 +1,5 @@
 import { effectById, integer, itemById, recipeById, record, type Recipe } from './catalog.ts';
-import { preparations } from './batches.ts';
+import { preparations, validBatch } from './batches.ts';
 import type { AlchemyProgress, BrewInput } from './brewing.ts';
 
 export interface Mastery {
@@ -35,6 +35,12 @@ export function validProfile(v: unknown): v is BrewInput {
     || !Array.isArray(v.ingredients) || v.ingredients.length < 2 || v.ingredients.length > 4
     || !v.ingredients.every(id=>itemById.get(id)?.category === 'ingredient') || !integer(v.temperature,0,100)
     || !integer(v.mixing,0,100) || (v.method !== undefined && !preparations.some(p=>p===v.method))) return false;
+  if(v.catalyst!==undefined&&v.catalyst!==true)return false;
+  if((v.catalyst===true||v.base==='moon-water')&&v.simulationVersion!==2)return false;
+  if(v.simulationVersion!==undefined && (v.simulationVersion!==2||!Array.isArray(v.actions)||v.actions.length>720))return false;
+  const ids=[v.base,...v.ingredients];
+  if(v.sources!==undefined&&(!Array.isArray(v.sources)||v.sources.length!==ids.length||v.sources.some(s=>!record(s)||!['bag','chest'].includes(String(s.container))||!integer(s.slot,0))))return false;
+  if(v.portions!==undefined&&(!Array.isArray(v.portions)||v.portions.length!==ids.length||v.portions.some((p,i)=>!record(p)||!['bag','chest'].includes(String(p.source))||!integer(p.slot,0)||p.id!==ids[i]||!preparations.some(s=>s===p.method)||(p.batch!==undefined&&!validBatch(p.batch)))))return false;
   if(v.recordedQuality!==undefined && !integer(v.recordedQuality,0,100)) return false;
   const actionCount=Array.isArray(v.actions) ? v.actions.length : 0;
   if (v.steps!==undefined && (!Array.isArray(v.steps) || v.steps.length!==v.ingredients.length
@@ -62,7 +68,7 @@ export function validResearch(value: unknown): boolean {
     new Set(v).size===v.length && v.every(s=>typeof s==='string' && s.length>0 && s.length<=256 && check(s));
   if (value.profiles !== undefined && (!record(value.profiles) || !Object.entries(value.profiles).every(([id,p])=>{
     const recipe=recipeById.get(id);
-    return recipe && validProfile(p) && p.base===recipe.base && extraParts(recipe,p.ingredients)?.length===0;
+    return recipe && validProfile(p) && (p.base===recipe.base||p.base==='moon-water'&&recipe.base==='water') && extraParts(recipe,p.ingredients)?.length===0;
   }))) return false;
   if (value.mastery !== undefined && (!record(value.mastery) || !Object.entries(value.mastery).every(([id,m])=>
     recipeById.has(id) && record(m) && integer(m.best,0,100) && list(m.experiments,()=>true) &&
@@ -73,7 +79,7 @@ export function validResearch(value: unknown): boolean {
       !integer(v.best,20,100) || !validProfile(v.input)) return false;
     const r=recipeById.get(v.recipe);
     const extras=r && extraParts(r,v.input.ingredients);
-    return r && v.input.base===r.base && v.input.baseRecipe===r.id && extras?.length && variationId(r,extras)===id;
+    return r && (v.input.base===r.base||v.input.base==='moon-water'&&r.base==='water') && v.input.baseRecipe===r.id && extras?.length && variationId(r,extras)===id;
   }));
 }
 export function renameVariation(progress:AlchemyProgress,id:string,rawName:string):AlchemyProgress | undefined {

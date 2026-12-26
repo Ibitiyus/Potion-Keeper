@@ -23,6 +23,7 @@ export const panelForAction = (action: ShopObject['action']) => {
   switch(action) {
     case 'alchemy': return 'cauldron';
     case 'book': return 'grimoire';
+    case 'research': return 'research';
     case 'chest': return 'chest';
     case 'exit': case 'trade': return 'trade';
     case 'display': return 'display';

@@ -115,6 +115,21 @@ export class GameInterface {
     open();
   }
 
+  bindGoal(go: () => void, skip: () => void, repeat: () => void, advance:()=>void): void {
+    element('goal-action').addEventListener('click', () => { if(this.active) go(); });
+    element('goal-skip').addEventListener('click', () => { if(this.active) skip(); });
+    element('goal-next').addEventListener('click',()=>{if(this.active)advance()});
+    element('restart-guide').addEventListener('click', () => {this.panel.dialog.close();repeat();});
+  }
+
+  updateGoal(stage: string, title: string, description: string, lesson: boolean, reviewing=false): void {
+    const goal=element('quest-goal');goal.hidden=false;
+    for (const [id,value] of [['goal-stage',lesson?'Агата · '+stage:stage],['goal-title',title],['goal-description',description]]) {
+      const target=element(id);if(target.textContent!==value)target.textContent=value;
+    }
+    element('goal-skip').hidden=!lesson;element('goal-portrait').hidden=!lesson;goal.classList.toggle('is-lesson',lesson);element('goal-next').hidden=!reviewing;
+  }
+
   ready(saved=false): void {
     this.start.disabled = false;
     if(saved)this.showContinuation();

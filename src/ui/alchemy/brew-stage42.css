@@ -1,0 +1,102 @@
+/* Stage 4.2: an illustrated workbench with separate preparation, live reaction and receipt modes. */
+.brew42,.brew42-receipt{--leaf:#9fc292;--bronze:#bc965c;--paper:#e9d8a9;display:grid;gap:8px;min-width:0;color:var(--paper);font:500 14px/1.35 system-ui,sans-serif}
+.brew42-prep{grid-template-columns:minmax(180px,.85fr) minmax(0,2fr)}
+.brew42-active{grid-template-columns:minmax(136px,.82fr) minmax(0,1.9fr) minmax(175px,1fr)}
+.brew42>section,.brew42-receipt>section,.brew42-result-pedestal{min-width:0;background:#292b23;border:2px solid #8a7049;box-shadow:inset 0 0 0 2px #171e19,2px 3px #181916;padding:8px}
+.brew42 .brew42-pixel,.brew42-receipt .brew42-pixel{font:400 11px/1.55 var(--pixel);color:#e5bc75;margin:0 0 6px}
+.brew42-small{font:500 12px/1.4 system-ui,sans-serif;color:#c0c6a9}
+.brew42 .brew42-prep-shelf,.brew42 .brew42-brew-side{background:#332c22;overflow:auto;scrollbar-width:thin;max-height:min(67vh,550px)}
+.brew42-field{display:grid;gap:4px;margin:6px 0}
+.brew42-field select,.brew42-method select,.brew42-portion-method{width:100%;min-width:0!important;font:500 13px/1.3 system-ui,sans-serif!important;padding:4px 6px!important}
+.brew42-supplies{display:grid;gap:4px}
+.alchemy-dialog .brew42-ingredient{display:grid;grid-template-columns:32px minmax(0,1fr) 24px;text-align:left;justify-content:initial;padding:4px;gap:6px;min-height:44px;background:#42382b;font:500 13px/1.25 system-ui,sans-serif}
+.brew42-item-socket{width:32px;height:32px;background:#1e2822;border:1px solid #a68a55;display:grid;place-items:center}
+.brew42-item-socket img,.brew42-chosen img,.brew42-base-chip img{width:29px;height:29px;image-rendering:pixelated}
+.brew42-item-copy,.brew42-chosen-copy{min-width:0;display:grid;gap:2px}.brew42-item-copy small,.brew42-chosen-copy small{color:#c6bb98;font:500 11px/1.2 system-ui,sans-serif}.brew42-item-copy strong{overflow-wrap:anywhere}
+.brew42-item-copy .brew42-prop{color:#a6c798}.brew42-qty{color:#f3d996;text-align:center}
+.brew42-prep-heading{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.brew42-prep-board{display:grid;grid-template-rows:auto auto 1fr auto;align-content:start;gap:5px}
+.brew42-prep-table{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:8px;align-items:start}
+.brew42-canvas{display:block;width:100%;height:auto;max-height:340px;object-fit:contain;image-rendering:pixelated;background:#202e28;border:2px solid #b39459;box-shadow:0 3px #15211d}
+.brew42-still{min-width:0}.brew42-selection{display:grid;gap:4px;min-width:0}
+.brew42-base-chip,.brew42-chosen{display:grid;grid-template-columns:30px minmax(0,1fr);align-items:center;gap:4px;padding:4px;background:#242b24;border:1px solid #766b49}
+.brew42-chosen:has(.brew42-remove){grid-template-columns:30px minmax(0,1fr) 44px}.brew42-portion-method{grid-column:1/-1}
+.alchemy-dialog .brew42-remove{padding:0;font:700 20px/1 system-ui,sans-serif}
+.brew42-advice{display:grid;align-content:start;gap:4px}
+.brew42-agata{background:#3e4230;border:1px solid #9a9b5b;padding:7px}.brew42-agata b{color:#c8dc98}.brew42-tutorial-actions,.brew42-dock,.brew42-result-actions{display:flex;flex-wrap:wrap;gap:6px}.brew42-dock{justify-content:flex-end;align-items:center;padding-top:5px;border-top:1px solid #7e704b}
+.alchemy-dialog .brew42-subtle{background:#302d24;color:#cfc4a0;font-size:10px}
+.brew42-scene{display:grid;align-content:start;gap:6px;background:#1d2c28!important}.brew42-image-frame{min-width:0}
+.brew42-live{background:#263c33;border:1px solid #647c5d;padding:5px;display:grid;gap:5px}
+.brew42-stage-line{display:flex;justify-content:space-between;gap:6px;align-items:center}.brew42-stage-line strong{color:#ecd99b}
+.brew42-stages{display:grid;grid-template-columns:repeat(4,1fr);gap:3px}
+.brew42-stages i{height:9px;position:relative;background:#1b2520;border:1px solid #827950;overflow:hidden}
+.brew42-stages i:after{content:'';position:absolute;inset:0 auto 0 0;width:var(--stage-progress,0%);background:#99b779}
+.brew42-stages i[data-active=true]:after{background:#edc47c}
+.brew42-signal{margin:0!important;padding:5px;border-left:3px solid #9ab67a;background:#344937;font-weight:600;min-height:32px}
+.brew42-signal[data-signal=warning],.brew42-signal[data-signal=critical]{border-color:#e29b69;background:#51382d}
+.brew42-signal[data-signal=paused]{border-color:#a1b7bb;background:#334448}
+.brew42-controls{display:flex;flex-direction:column;align-items:stretch;gap:5px;background:#352d23!important}
+.brew42-heat-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.alchemy-dialog .brew42-heat-grid button{padding:3px;font-size:9px;gap:3px;min-width:0}
+.brew42-fire-low .ui-glyph{color:#acb978}.brew42-fire-medium .ui-glyph{color:#e4b464}.brew42-fire-high .ui-glyph{color:#ed8e58}
+.brew42-controls .brew42-toggle{min-width:0;padding:4px;gap:3px;font-size:9px}
+.brew42-controls .brew42-pour{padding:4px;min-width:0;font-size:10px}
+.brew42-controls .brew42-secondary-pour{background:#514b35;border-color:#938454}
+.brew42-ready{box-shadow:inset 0 0 0 1px #e6d893,0 0 12px #9dc47b66!important}
+.brew42-detail,.brew42-confirm,.brew42-result-detail{background:#252b23;border:1px solid #776844;padding:5px}
+.brew42-detail summary,.brew42-result-detail summary{cursor:pointer;min-height:32px;display:flex;align-items:center;font-size:12px;color:#d4be84}
+.brew42-confirm button{margin:3px;padding:4px;font-size:9px}.brew42-known{color:#acd59c;font-weight:650}.brew42-message{color:#e7ad78}
+.brew42-receipt{grid-template-columns:minmax(145px,.8fr) minmax(0,1.5fr)}
+.brew42-result-pedestal{text-align:center;background:radial-gradient(ellipse at 50% 40%,#4a654a,#24322a 61%,#271f1a)}
+.brew42-bottled{margin:5px auto;width:clamp(72px,24vw,180px);aspect-ratio:1;display:grid;place-items:center;background:radial-gradient(ellipse,#d1bb6f44,transparent 70%)}
+.brew42-bottled img{width:85%;height:85%;image-rendering:pixelated;filter:drop-shadow(3px 4px #18201b)}
+.brew42-result-pedestal h2{font:400 13px/1.5 var(--pixel);color:#eadba1;margin:5px 0}
+.brew42-quality-label{color:#c9c6a5}.brew42-quality{font:400 22px/1.4 var(--pixel);color:#e4b777;margin:4px}.brew42-quality[data-quality=high]{color:#a5d49c}.brew42-quality span{font-size:10px}
+.brew42-result-notes{display:grid;align-content:start;gap:4px}.brew42-result-line{border-left:2px solid #ac925c;padding:4px 6px;background:#3a382c}.brew42-market{display:flex;gap:6px;align-items:center;color:#e8c778}.brew42-result-actions{grid-column:1/-1;justify-content:flex-end}
+@media (orientation:landscape) and (max-height:480px){
+ .brew42,.brew42-receipt{gap:5px;font-size:12px}
+ .brew42>section,.brew42-receipt>section,.brew42-result-pedestal{padding:5px}
+ .brew42-prep{grid-template-columns:minmax(140px,.8fr) minmax(0,2fr)}
+ .brew42-active{grid-template-columns:minmax(116px,.72fr) minmax(0,1.7fr) minmax(155px,1fr)}
+ .brew42 .brew42-prep-shelf,.brew42 .brew42-brew-side{max-height:calc(100dvh - 145px)}
+ .brew42-canvas{max-height:calc(100dvh - 208px);min-height:110px}
+ .brew42-prep-table{gap:5px;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}
+ .brew42 .brew42-pixel,.brew42-receipt .brew42-pixel{font-size:10px}
+ .brew42-small{font-size:11px}.brew42-controls{gap:3px}.brew42-stir-tip{font-size:11px}
+ .brew42-heat-grid{gap:3px}.brew42-bottled{width:100px}
+ .alchemy-dialog .brew42-ingredient{grid-template-columns:27px minmax(0,1fr) 18px;font-size:12px;gap:3px}
+ .brew42-item-socket{width:27px;height:27px}.brew42-item-socket img{width:26px;height:26px}
+ .brew42-item-copy small{font-size:10px}.brew42-dock{position:sticky;bottom:0;background:#252b23;padding:5px;z-index:2}
+}
+@media(max-width:620px){.brew42-prep{grid-template-columns:minmax(120px,1fr) minmax(0,1.8fr)}.brew42-active{grid-template-columns:minmax(0,1fr) minmax(145px,.8fr)}.brew42-active>.brew42-brew-side{grid-row:2;grid-column:1/-1;max-height:180px}.brew42-prep-table{grid-template-columns:1fr}.brew42-receipt{grid-template-columns:1fr}.brew42-prep .brew42-canvas{max-height:140px}}
+/* Keep fire, stirring, pause and pouring within thumb reach at landscape phone heights. */
+@media (orientation:landscape) and (max-height:480px){
+ .brew42-prep-board{grid-template-columns:minmax(0,1fr) minmax(112px,.38fr);grid-template-rows:auto auto auto}
+ .brew42-prep-heading,.brew42-prep-table{grid-column:1/-1}
+ .brew42-advice{grid-column:1;min-width:0}
+ .brew42-dock{grid-column:2;display:grid;align-content:end;align-self:stretch;position:static;border:0;padding:0;gap:4px;background:transparent}
+ .brew42-dock button{width:100%;padding:4px;font-size:10px}
+ .brew42-tutorial-actions button{font-size:10px;padding:4px 6px}
+ .brew42-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start}
+ .brew42-controls h3,.brew42-heat-grid,.brew42-pour,.brew42-confirm{grid-column:1/-1}
+ .brew42-controls .brew42-toggle{grid-row:3;grid-column:1;font-size:9px}
+ .brew42-resume{grid-row:3;grid-column:2;padding:4px!important;font-size:9px!important}
+ .brew42-stir-tip{display:none}
+ .brew42-detail{min-width:0;padding:0 3px}.brew42-detail summary{min-height:44px;font-size:11px}
+ .brew42-controls .brew42-subtle{font-size:9px;padding:4px}
+ .brew42-active .brew42-canvas{max-height:calc(100dvh - 214px)}
+}
+@media (orientation:landscape) and (max-height:480px){
+ .brew42-prep-board{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto auto}
+ .brew42-prep-heading{grid-column:1;grid-row:1;flex-direction:column;align-items:flex-start;justify-content:center;gap:0}
+ .brew42-prep-table{grid-column:1/-1;grid-row:2}
+ .brew42-advice{grid-column:1/-1;grid-row:3}
+ .brew42-dock{grid-column:2;grid-row:1;display:flex;flex-flow:row nowrap;justify-content:flex-end;align-items:center}
+ .brew42-dock button{width:auto;min-width:44px;font:650 13px/1.2 system-ui,sans-serif}
+ .alchemy-dialog .brew42-heat-grid button,.alchemy-dialog .brew42-controls .brew42-toggle,.alchemy-dialog .brew42-controls .brew42-resume,.alchemy-dialog .brew42-controls .brew42-pour{font:650 14px/1.2 system-ui,sans-serif!important;overflow-wrap:normal}
+ .brew42-heat-grid .ui-glyph{width:13px;height:13px}
+}
+@media (orientation:landscape) and (max-width:730px) and (max-height:480px){
+ .brew42-heat-grid .ui-glyph{display:none}
+ .brew42-controls .brew42-toggle .ui-glyph{display:none}
+}

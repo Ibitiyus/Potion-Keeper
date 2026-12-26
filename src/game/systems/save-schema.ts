@@ -6,6 +6,7 @@ import { BAG_SIZE, CHEST_SIZE, validStack } from '../alchemy/inventory.ts';
 import type { Point } from '../model.ts';
 import { newTrade, validTrade, type TradeState } from './trade.ts';
 import { validResearch } from '../alchemy/mastery.ts';
+import { newProgression, validProgression } from '../alchemy/progression.ts';
 
 interface WorldSave {
   day: number;
@@ -18,7 +19,7 @@ interface WorldSave {
 
 export interface LegacySave extends WorldSave { version: 1 }
 export interface Save extends WorldSave {
-  version: 4;
+  version: 5;
   trade: TradeState;
   revision: number;
   alchemy: AlchemyProgress;
@@ -49,25 +50,27 @@ function validAlchemy(value: unknown, chestSize = CHEST_SIZE): value is AlchemyP
 }
 
 type PreviousSave = Omit<Save, 'version' | 'trade'> & { version: 2 | 3 };
+type V4Save = Omit<Save,'version'> & { version:4 };
 
-export function validSave(value: unknown): value is Save | LegacySave | PreviousSave {
+export function validSave(value: unknown): value is Save | LegacySave | PreviousSave | V4Save {
   if (!record(value) || !validWorld(value)) return false;
   if (value.version === 1) return true;
   if (!integer(value.revision, 1)) return false;
   if (value.version === 2 || value.version === 3) return validAlchemy(value.alchemy);
-  if (value.version !== 4 || !validTrade(value.trade) || value.trade.day !== value.day) return false;
-  return validAlchemy(value.alchemy, CHEST_SIZE * (value.trade.upgrades.includes('chest') ? 2 : 1));
+  if ((value.version !== 4 && value.version !== 5) || !validTrade(value.trade) || value.trade.day !== value.day) return false;
+  return validAlchemy(value.alchemy, CHEST_SIZE * (value.trade.upgrades.includes('chest') ? 2 : 1)) && (value.version===4 || validProgression(value.alchemy.progression));
 }
 
 export function migrateSave(value: unknown): Save | undefined {
   if (value === undefined) return;
   if (!validSave(value)) throw new Error('Сохранение повреждено или имеет неизвестную версию');
-  if (value.version === 4) return value;
+  if (value.version === 5) return value;
+  if (value.version === 4) return {...value,version:5,alchemy:{...value.alchemy,progression:newProgression(true)}};
   const trade = newTrade(value.day, value.gold);
-  if (value.version === 1) return { ...value, version: 4, revision: 0, alchemy: newAlchemy(), trade };
+  if (value.version === 1) return { ...value, version: 5, revision: 0, alchemy: newAlchemy(), trade };
   const migrateSlots = (slots: AlchemyProgress['bag']) => slots.map(stack =>
     stack && itemById.get(stack.id)?.category === 'ingredient' && !stack.batch
       ? { ...stack, batch: { ...neutralBatch } } : stack);
-  return { ...value, version: 4, trade, alchemy: { ...value.alchemy,
-    bag: migrateSlots(value.alchemy.bag), chest: migrateSlots(value.alchemy.chest) } };
+  return { ...value, version: 5, trade, alchemy: { ...value.alchemy,
+    bag: migrateSlots(value.alchemy.bag), chest: migrateSlots(value.alchemy.chest), progression:newProgression(true) } };
 }

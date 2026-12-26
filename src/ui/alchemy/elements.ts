@@ -77,6 +77,7 @@ const effectLine=node('p','item-effect');effectLine.append(glyph('effect'),docum
 // Original 16×16 pixel stencils, drawn on an integer grid; use currentColor to
 // keep the stencils readable on bronze, green and wooden controls.
 const glyphs = {
+  research:'M7 1h3v1h2v2h1v5h-2v2H9v2H7v2H5v-2h1v-3H4V8H3V4h1V2h3zM6 4v4h4V4z',
   cauldron:'M2 5h12v2H2zM3 7h10v4H3zM4 11h8v2H4zM5 13h2v1H5zM10 13h2v1h-2zM5 1h2v2H5zM9 0h2v3H9z',
   bag:'M5 2h6v2H5zM3 4h10v2H3zM2 6h12v8H2zM6 8h4v3H6z',
   chest:'M2 3h12v2H2zM1 5h14v8H1zM2 13h12v1H2zM1 7h14v1H1zM7 6h2v4H7z',

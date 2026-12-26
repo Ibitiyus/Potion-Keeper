@@ -1,4 +1,5 @@
 import { newAlchemy } from '../alchemy/brewing.ts';
+import { advanceProgression } from '../alchemy/progression.ts';
 import type { AlchemyProgress } from '../alchemy/brewing.ts';
 import { DAWN, DAY_MS, GameClock } from './clock.ts';
 import { Saves } from './saves.ts';
@@ -86,9 +87,10 @@ export class ShopSession {
       const day = nextDay ? this.clock.day + 1 : this.clock.day;
       const minute = nextDay ? DAWN : this.clock.minute;
       try {
-        await this.persist(point, nextAlchemy, balance, nextTrade, day, minute);
+        const progressed=advanceProgression(nextAlchemy,nextTrade);
+        await this.persist(point, progressed, balance, nextTrade, day, minute);
         this.gold = balance;
-        this.alchemy = nextAlchemy;
+        this.alchemy = progressed;
         this.trade = nextTrade;
         if (nextDay) {
           this.clock.day = day;
@@ -112,7 +114,7 @@ export class ShopSession {
   private persist(position: Point, alchemy: AlchemyProgress, balance = this.gold, trade = this.trade,
     day = this.clock.day, minute = this.clock.minute): Promise<void> {
     return this.saves.write({
-      version: 4, day, minute, position,
+      version: 5, day, minute, position,
       gold: balance, volume: this.audio.volume, objects: { ...this.objects }, alchemy, trade,
     });
   }

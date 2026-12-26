@@ -11,7 +11,7 @@ export interface Size {
 export type Box = Point & Size;
 
 export type PropKind = 'shelf' | 'desk' | 'cauldron' | 'counter' | 'crate' | 'plant' | 'books' | 'hearth' | 'bed' | 'door';
-export type Action = 'alchemy' | 'trade' | 'chest' | 'book' | 'rest' | 'exit' | 'display' | 'fire' | 'cat';
+export type Action = 'alchemy' | 'trade' | 'chest' | 'book' | 'research' | 'rest' | 'exit' | 'display' | 'fire' | 'cat';
 
 export interface ShopObject extends Box {
   id: string;

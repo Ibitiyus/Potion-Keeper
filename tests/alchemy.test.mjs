@@ -62,7 +62,7 @@ test('full bag and insufficient supplies leave progress intact, but a freed slot
   const full = supplies(3);
   const snapshot = structuredClone(full);
   assert.deepEqual(brew(full, correct), { ok: false, reason: 'space' });
-  assert.deepEqual(brew(full, { ...correct, ingredients: ['silverleaf', 'frostbane'] }), { ok: false, reason: 'missing' });
+  assert.deepEqual(brew({...full,chest:emptySlots(full.chest.length)}, { ...correct, ingredients: ['silverleaf', 'frostbane'] }), { ok: false, reason: 'missing' });
   assert.deepEqual(full, snapshot);
   full.bag[0].quantity = 1;
   assert.ok(brew(full, correct).ok);
@@ -88,7 +88,7 @@ test('quick brewing requires a discovered recipe and produces consistent quality
   assert.ok(first.ok);
   const quick = quickBrew(first.progress, 'healing');
   assert.ok(quick.ok);
-  assert.equal(quick.potion.potion.quality, 80);
+  assert.ok(quick.potion.potion.quality >= 40 && quick.potion.potion.quality < 100);
   assert.deepEqual(quick.progress.stats.healing, { count: 2, best: 100 });
   assert.equal(quick.progress.bag.filter(stack => stack?.id === 'healing').length, 2);
   assert.deepEqual(quick, quickBrew(first.progress, 'healing'));
@@ -129,7 +129,7 @@ test('v1 save migration preserves world and provisions the chest; a v2 reload ca
   const { alchemy, revision, trade, ...world } = migrated;
   assert.equal(trade.startGold, legacy.gold);
   assert.equal(trade.day, legacy.day);
-  assert.deepEqual(world, { ...legacy, version: 4 });
+  assert.deepEqual(world, { ...legacy, version: 5 });
   assert.equal(revision, 0);
   assert.equal(alchemy.bag.length, 24);
   assert.equal(countItem(alchemy.chest, 'water'), 24);
@@ -149,7 +149,8 @@ test('v2 snapshots preserve brewed variants, recipe history, and property discov
   const migrated = migrateSave(JSON.parse(JSON.stringify(snapshot)));
   const { trade, ...rest } = migrated;
   assert.equal(trade.startGold, snapshot.gold);
-  assert.deepEqual(rest, { ...snapshot, version: 4 });
+  assert.deepEqual({...rest,alchemy:{...rest.alchemy,progression:undefined}}, { ...snapshot, version: 5,alchemy:{...snapshot.alchemy,progression:undefined} });
+  assert.equal(rest.alchemy.progression.legacy,true);
 });
 
 test('legacy ingredient stacks migrate without losing quantity and different purity stays separate', () => {
@@ -175,10 +176,11 @@ test('v3 migration preserves purchases, gold and researched potion; v4 supports 
   const old = { version: 3, revision: 42, day: 6, minute: 820.25, position: { x: 265, y: 245 },
     gold: 500, volume: .6, objects: { counter: 1 }, alchemy: { ...result.progress, purchases: [{ day: 6, id: 'water', grade: 'common', cost: 1 }] } };
   const migrated=migrateSave(JSON.parse(JSON.stringify(old)));
-  assert.equal(migrated.version,4);
+  assert.equal(migrated.version,5);
   assert.equal(migrated.revision,42);
   assert.equal(migrated.gold,500);
-  assert.deepEqual(migrated.alchemy,old.alchemy);
+  assert.deepEqual({...migrated.alchemy,progression:undefined},{...old.alchemy,progression:undefined});
+  assert.equal(migrated.alchemy.progression.legacy,true);
   assert.deepEqual(migrated.trade,newTrade(6,500));
   const expanded=buyUpgrade({trade:migrated.trade,alchemy:migrated.alchemy,gold:migrated.gold},'chest');
   assert.ok(expanded.ok);

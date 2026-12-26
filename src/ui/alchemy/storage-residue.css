@@ -1,0 +1,11 @@
+.alchemy-dialog .mixture-toggle {
+  border-color:#a6ab71;
+  color:#e4e9be;
+}
+.mixture-yield {color:#dcdaa7;font-weight:700}
+.mixture-detail h3 {line-height:1.35}
+.mixture-actions {flex-wrap:wrap;gap:6px;margin-block:7px}
+.alchemy-dialog .mixture-actions button,.alchemy-dialog .mixture-confirm button {min-height:44px;white-space:normal}
+.mixture-confirm,.mixture-analysis {padding:8px;margin-block:7px;border:1px solid #977b4d;background:#302a22}
+.mixture-confirm button {margin:5px 5px 0 0}
+.mixture-selected {position:absolute;top:2px;left:4px;padding-inline:3px;background:#1e3827;border:1px solid #ebcf81;color:#f4e3a8;font:700 16px/1.2 sans-serif}

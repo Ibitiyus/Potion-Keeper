@@ -1,6 +1,8 @@
 import data from '../../data/trade.json' with { type: 'json' };
 import type { AlchemyProgress } from '../alchemy/brewing.ts';
 import { masteryRank } from '../alchemy/mastery.ts';
+import { advanceProgression, grantKnowledge, progressionView } from '../alchemy/progression.ts';
+import { priceOf, type SupplyId } from './supplier.ts';
 import { countItem, addItems, remainingStack, validStack, type PotionDetails, type Stack } from '../alchemy/inventory.ts';
 import { integer, itemById, effectById, record, recipes, recipeById } from '../alchemy/catalog.ts';
 
@@ -14,6 +16,8 @@ export interface Order {
   id:string; customerId:string; type:Kind; description:string; product:string; requiredEffects:string[]; alternatives:string[];
   minQuality:number; minPower:number; minSeconds:number; safe:boolean; quantity:number; budget:number; reward:number;
   arrival:number; dueDay:number; deadline:number; status:Status; visited:boolean; deferredOnce:boolean; optional:boolean;
+  /** Optional recipe clue, earned exactly once when this order is sold. */
+  knowledge?:string;
 }
 interface Entry {id:string; day:number; kind:'sale'|'ingredients'|'improvement'|'reward'; amount:number}
 interface Listed {stack:Stack; percent:number}
@@ -35,28 +39,55 @@ const goodMinute = (n:number) => Number.isFinite(n) && n>=0 && n<1440;
 const clamp = (n:number,a:number,b:number) => Math.min(b,Math.max(a,n));
 const nice = (id:string) => itemById.get(id)?.name ?? id;
 const amountLeft = (slots:(Stack|null)[],id:string) => countItem(slots,id);
+const stageOrder = ['apprentice','journeyman','alchemist','master'] as const;
+const stageName:Record<string,string> = {apprentice:'Ученик',journeyman:'Подмастерье',alchemist:'Алхимик',master:'Мастер'};
+const stageLevel=(a:AlchemyProgress,t:TradeState)=>a.progression?stageOrder.indexOf(progressionView(a,t).stage):1;
+const recipeRequirements=(r:typeof recipes[number],quantity=1)=>{const need:Record<string,number>={};for(const id of [r.base,...r.ingredients])need[id]=(need[id]??0)+quantity;return need;};
+const hasMaterials=(slots:(Stack|null)[],r:typeof recipes[number],quantity=1)=>Object.entries(recipeRequirements(r,quantity)).every(([id,n])=>amountLeft(slots,id)>=n);
 const symptoms:Record<string,string> = data.symptoms;
 
 function createOrders(t:TradeState,a:AlchemyProgress,minute:number):Order[] {
   const available=[...a.bag,...a.chest];
   const ready=[...available,...t.display.map(x=>x?.stack??null)].filter((s):s is Stack=>!!s&&marketValue(s)>0);
   const inStock=recipes.filter(r=>ready.some(s=>s.id===r.product));
-  const possible=recipes.filter(r=>[r.base,...r.ingredients].every(id=>amountLeft(available,id)>0));
-  const known=possible.filter(r=>a.discovered.includes(r.id));
-  const options=inStock.length?[...new Set([...inStock,...known])]:known.length?known:possible.length?possible:[recipes[0]];
+  const possible=recipes.filter(r=>hasMaterials(available,r));
+  const legacy=!a.progression,stage=stageLevel(a,t);
+  const known=(legacy?possible:recipes).filter(r=>a.discovered.includes(r.id));
+  const prepared=known.filter(r=>hasMaterials(available,r));
+  // New players receive orders only for learned recipes, a potion already in stock,
+  // or healing (the guided first brew). Never pick a random unknown formula.
+  const options=inStock.length?[...new Set([...inStock,...prepared,...known])]:prepared.length?prepared:known.length?known:legacy&&possible.length?possible:[recipeById.get('healing')!];
+  const firstSale=!t.journal.some(e=>e.kind==='sale');
+  const learning=!legacy&&stage===0;
+  const clue=legacy||learning?undefined:progressionView(a,t).recipes.find(r=>(r.status==='available'||r.status==='researching')&&!a.progression?.studies[r.id]?.includes('order'))?.id;
+  const firstClue=learning&&firstSale&&!a.discovered.includes('peaceful-sleep')&&!a.progression?.studies['peaceful-sleep']?.includes('order')?'peaceful-sleep':undefined;
   const count=data.minimumVisitors+((t.day-1)%data.visitorVariation)+(hasUpgrade(t,'sign')?1:0);
   const visitors=['agata','edgar','corvus','mira'];
   const output:Order[]=[];
   for(let i=0;i<count;i++) {
     // At most one night customer. A late opening still presents feasible ordinary orders immediately.
-    const npc=customerById.get(i===count-1 && (t.day%2===0||minute>=data.nightStart)?'faceless':visitors[(t.day+i-1)%visitors.length])!;
-    const pool=i===0&&inStock.length?inStock:options;
+    const npc=customerById.get(i===0&&learning&&firstSale?'agata':i===count-1 && (legacy||stage>=2)&&(t.day%2===0||minute>=data.nightStart)?'faceless':visitors[(t.day+i-1)%visitors.length])!;
+    const pool=i===0&&learning&&firstSale&&!inStock.length?[recipeById.get('healing')!]:i===0&&inStock.length?inStock:options;
     const fav=pool.filter(r=>npc.effects.includes(r.effect.id));
     const pick=fav.length?fav:pool;
     const r=pick[(t.day+i-1)%pick.length], effect=r.effect.id;
     const skilled=masteryRank(a.mastery?.[r.id],a.discovered.includes(r.id))>=2 || t.reputation>=50 || t.trust[npc.id]>=15;
     let type:Kind=kinds[(t.day-1+i)%kinds.length];
     if(type==='combined' && (!skilled||!inStock.length)) type='symptom';
+    const stock=ready.filter(x=>x.id===r.product);
+    if(!legacy){
+      if(learning) type=i===0?'potion':'symptom';
+      else if(stage===1&&['combined','safe','urgent','bulk'].includes(type)) type='symptom';
+      if(type==='combined'&&!stock.some(x=>x.potion?.details?.secondary&&x.potion.details.secondary!==effect))type='symptom';
+      // A hard requirement needs an already matching brew. Otherwise ask a
+      // straightforward symptom and allow the player to experiment at leisure.
+      if(type==='quality'&&!stock.some(x=>x.potion!.quality>=(skilled?65:35)))type='symptom';
+      if(type==='duration'&&!stock.some(x=>x.potion!.effect.seconds>=Math.max(1,Math.round(r.effect.seconds*(skilled?.65:.3)))))type='symptom';
+      if(type==='power'&&!stock.some(x=>x.potion!.effect.power>=Math.max(1,Math.floor(r.effect.power*(skilled?.65:.3)))))type='symptom';
+      if(type==='safe'&&!stock.some(x=>!x.potion!.details?.sideEffect&&(x.potion!.details?.toxicity??0)<=35))type='symptom';
+      if(type==='urgent'&&!stock.length)type='symptom';
+      if(type==='bulk'&&!stock.some(x=>x.quantity>=2))type='symptom';
+    }
     if(type==='duration' && !r.effect.seconds) type='power';
     if(type==='power' && !r.effect.power) type='quality';
     if(minute+i*data.arrivalInterval>1439) break;
@@ -81,7 +112,7 @@ function createOrders(t:TradeState,a:AlchemyProgress,minute:number):Order[] {
     const budget=(Math.max(npc.budget,Math.ceil(itemById.get(r.product)!.baseValue*1.25))+Math.floor(t.trust[npc.id]/5))*quantity;
     output.push({id:t.day+'-'+i,customerId:npc.id,type,description,product:r.product,requiredEffects,alternatives:type==='symptom'&&alternative[effect]?[alternative[effect]]:[],
       quantity,minQuality,minPower,minSeconds,safe:type==='safe',reward:type==='combined'?12:type==='urgent'?5:0,budget,arrival,dueDay:t.day+(type==='tomorrow'?1:0),
-      deadline:type==='urgent'?Math.min(1439,arrival+60):1439,status:'waiting',visited:false,deferredOnce:false,optional:type==='combined'||(!ready.some(s=>s.id===r.product && s.quantity>=quantity && s.potion!.quality>=minQuality) && ![r.base,...r.ingredients].every(id=>amountLeft(available,id)>=quantity))});
+      deadline:type==='urgent'?Math.min(1439,arrival+60):1439,status:'waiting',visited:false,deferredOnce:false,knowledge:i===0&&firstClue?firstClue:i===count-1?clue:undefined,optional:type==='combined'||(!ready.some(s=>s.id===r.product && s.quantity>=quantity && s.potion!.quality>=minQuality) && !hasMaterials(available,r,quantity))});
   }
   return output;
 }
@@ -208,7 +239,15 @@ export function sellOffer(ctx:TradeContext,id:string,source:OfferSource,slot:num
   const orders=trade.orders.map(row=>row.id===id?{...row,status:'sold' as const}:row);
   trade=advanceTrade({...trade,orders,reputation:trade.reputation+5+Math.floor(o.reward/2),
     trust:{...trade.trust,[o.customerId]:Math.min(100,trade.trust[o.customerId]+4)}},minute);
-  return success(ctx,{alchemy,trade,gold});
+  let learnedClue=false;
+  if(o.knowledge && alchemy.progression) {
+    // Selling, reputation, trust, and clue are committed in the same transaction.
+    // `grantKnowledge` checks stage/dependencies and never marks a formula learned.
+    const advanced=advanceProgression(alchemy,trade);
+    alchemy=grantKnowledge(advanced,o.knowledge,'order');learnedClue=alchemy!==advanced;
+  }
+  const result=success(ctx,{alchemy,trade,gold});
+  return learnedClue?{...result,reason:'Покупатель отблагодарил тебя подсказкой. Она записана в гримуаре.'}:result;
 }
 function finish(ctx:TradeContext,id:string,minute:number,defer:boolean):TradeResult {
   const t=advanceTrade(ctx.trade,minute),o=present(t,id,minute);
@@ -244,27 +283,46 @@ export function takeDisplay(ctx:TradeContext,slot:number,quantity:number):TradeR
   display[slot]=stack?{...old,stack}:null;
   return success(ctx,{alchemy:{...ctx.alchemy,bag},trade:{...ctx.trade,display}});
 }
-export function buyUpgrade(ctx:TradeContext,id:string):TradeResult {
+export function upgradeAvailability(ctx:TradeContext,id:string):{ok:boolean;reason:string} {
   const u=UPGRADES.find(x=>x.id===id);
-  if(!u||id==='greenhouse') return fail(ctx,'Это улучшение пока недоступно.');
-  if(hasUpgrade(ctx.trade,id)) return fail(ctx,'Уже приобретено.');
-  if(!integer(ctx.gold,u.cost)) return fail(ctx,'Недостаточно золота.');
+  if(!u||id==='greenhouse')return {ok:false,reason:'Появится в будущем.'};
+  if(hasUpgrade(ctx.trade,id))return {ok:false,reason:'Уже установлено.'};
+  const minimum=stageOrder.indexOf(u.stage as typeof stageOrder[number]);
+  if(ctx.alchemy.progression&&stageLevel(ctx.alchemy,ctx.trade)<minimum)return {ok:false,reason:`Откроется: ${stageName[u.stage]}.`};
+  if(!integer(ctx.gold,u.cost))return {ok:false,reason:`Не хватает ${Math.max(0,u.cost-ctx.gold)} зол.`};
+  return {ok:true,reason:'Доступно для покупки.'};
+}
+export function buyUpgrade(ctx:TradeContext,id:string):TradeResult {
+  const availability=upgradeAvailability(ctx,id);
+  if(!availability.ok)return fail(ctx,availability.reason);
+  const u=UPGRADES.find(x=>x.id===id)!;
   const trade=append(ctx.trade,'upgrade:'+id,'improvement',-u.cost);
   if(trade===ctx.trade) return fail(ctx,'Эта покупка уже записана.');
   return success(ctx,{gold:ctx.gold-u.cost,trade:{...trade,upgrades:[...trade.upgrades,id],
     display:id==='display'?[...trade.display,...Array(6).fill(null)]:trade.display},
     alchemy:id==='chest'?{...ctx.alchemy,chest:[...ctx.alchemy.chest,...Array(24).fill(null)]}:ctx.alchemy});
 }
-export function claimSupplies(ctx:TradeContext):TradeResult {
+/** Emergency ingredients are a last resort, not an item resale or gold tap. */
+export function supplyAidAvailability(ctx:TradeContext):{ok:boolean;reason:string;missing:string[]} {
   const id='aid:'+ctx.trade.day, pool=[...ctx.alchemy.bag,...ctx.alchemy.chest];
-  if(ctx.gold!==0||ctx.trade.journal.some(e=>e.id===id)||ctx.trade.display.some(e=>e&&marketValue(e.stack)>0)
-    ||pool.some(s=>s&&marketValue(s)>0)||recipes.some(r=>[r.base,...r.ingredients].every(x=>countItem(pool,x)>0)))
-    return fail(ctx,'Агата помогает, когда не осталось ни золота, ни возможности сварить и продать зелье.');
-  let bag=ctx.alchemy.bag;
-  for(const item of ['water','silverleaf','amber-resin']){
-    const next=addItems(bag,{id:item,quantity:1});if(!next) return fail(ctx,'Освободите место в сумке.');bag=next;
-  }
-  return success(ctx,{alchemy:{...ctx.alchemy,bag},trade:append(ctx.trade,id,'reward',0)});
+  const healing=recipeById.get('healing')!;
+  const costs=(recipe: typeof recipes[number])=>Object.entries(recipeRequirements(recipe)).reduce((cost,[item,n])=>
+    cost+Math.max(0,n-countItem(pool,item)) * priceOf(item as SupplyId,'common'),0);
+  const known=ctx.alchemy.progression?recipes.filter(r=>ctx.alchemy.discovered.includes(r.id)||r.id===healing.id):recipes;
+  if(ctx.trade.journal.some(e=>e.id===id))return {ok:false,reason:'Агата уже помогла сегодня.',missing:[]};
+  if(ctx.trade.display.some(e=>e&&marketValue(e.stack)>0)||pool.some(s=>s&&marketValue(s)>0))
+    return {ok:false,reason:'У тебя ещё есть готовые зелья. Продай их.',missing:[]};
+  if(known.some(r=>hasMaterials(pool,r)))return {ok:false,reason:'У тебя есть ингредиенты для доступного настоя. Проверь сундук.',missing:[]};
+  if(known.some(r=>Number.isFinite(costs(r))&&costs(r)<=ctx.gold))return {ok:false,reason:'Золота хватит на необходимые компоненты. Купи их у Агаты.',missing:[]};
+  const missing=Object.entries(recipeRequirements(healing)).flatMap(([item,n])=>Array.from({length:Math.max(0,n-countItem(pool,item))},()=>item));
+  return {ok:true,reason:'Не хватает средств на простой настой. Агата даст недостающие компоненты.',missing};
+}
+export function claimSupplies(ctx:TradeContext):TradeResult {
+  const aid=supplyAidAvailability(ctx);
+  if(!aid.ok)return fail(ctx,aid.reason);
+  let bag=ctx.alchemy.bag,chest=ctx.alchemy.chest;
+  for(const item of aid.missing){const next=addItems(bag,{id:item,quantity:1});if(next){bag=next;continue;}const stored=addItems(chest,{id:item,quantity:1});if(!stored)return fail(ctx,'Освободи место в сумке или сундуке.');chest=stored;}
+  return success(ctx,{alchemy:{...ctx.alchemy,bag,chest},trade:append(ctx.trade,'aid:'+ctx.trade.day,'reward',0)});
 }
 export function tradeSummary(t:TradeState) {
   const day=t.journal.filter(e=>e.day===t.day), orders=t.orders.filter(o=>o.visited);
@@ -286,6 +344,7 @@ function validOrder(o:unknown):o is Order {
   return integer(o.budget,1)&&integer(o.reward,0)&&integer(o.minQuality,0,100)&&integer(o.minPower,0)&&integer(o.minSeconds,0)
     &&integer(o.quantity,1,100)&&integer(o.arrival,0,1439)&&integer(o.deadline,0,1439)&&integer(o.dueDay,1)
     &&typeof o.safe==='boolean'&&typeof o.visited==='boolean'&&typeof o.deferredOnce==='boolean'&&typeof o.optional==='boolean'
+    &&(o.knowledge===undefined||(typeof o.knowledge==='string'&&recipeById.has(o.knowledge)))
     &&['waiting','paused','sold','declined','expired','deferred'].some(s=>s===o.status);
 }
 function validEntry(e:unknown):e is Entry {

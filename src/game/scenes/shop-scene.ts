@@ -1,7 +1,7 @@
-import { guide, task } from '../../ui/guide.ts';
 import Phaser from 'phaser';
 import { AlchemyPanels } from '../../ui/alchemy/panels.ts';
 import { starterSupplies } from '../alchemy/brewing.ts';
+import { progressionView,setTutorial } from '../alchemy/progression.ts';
 import { ShopSession } from '../systems/session.ts';
 import { WEATHER, weatherNames } from '../systems/clock.ts';
 import type { Weather } from '../systems/clock.ts';
@@ -57,6 +57,8 @@ export class ShopScene extends Phaser.Scene {
   private guests!: ShopGuests;
   private improved!: ShopImprovements;
   private inspectedTrade?: ShopSession['trade'];
+  private lastGoalAlchemy?: ShopSession['alchemy'];
+  private lastGoalTrade?: ShopSession['trade'];
   private highlight!: Phaser.GameObjects.Graphics;
   private weatherOverride?: Weather;
   private debugFps?: (fps: number) => void;
@@ -84,7 +86,7 @@ export class ShopScene extends Phaser.Scene {
 
     this.boxes.forEach(addBarrier);
     for (const prop of shop.objects) {
-      this.stationImages.set(prop.id,this.add.image(prop.x, prop.y, this.textures.exists(prop.id)?prop.id:prop.kind).setOrigin(0.5, 1).setDepth(prop.y));
+      this.stationImages.set(prop.id,this.add.image(prop.x, prop.y, prop.id==='desk'&&this.textures.exists('research-desk')?'research-desk':this.textures.exists(prop.id)?prop.id:prop.kind).setOrigin(0.5, 1).setDepth(prop.y));
 
     }
 
@@ -150,7 +152,7 @@ export class ShopScene extends Phaser.Scene {
       if (document.hidden) audio.update(0, false, 'clear', false, 0);
     });
     this.ui.bindInventory(() => this.alchemyPanels.open('bag'));
-    guide(action=>{const station=this.candidates.find(o=>o.action===action);if(station)this.tapWorld(station,0);},Boolean(position));
+    this.ui.bindGoal(() => this.goToGoal(), () => {void this.tutorialChoice('skip')}, () => {void this.tutorialChoice('repeat')},()=>{void this.tutorialChoice('advance')});
     this.ui.ready(Boolean(position));
   }
 
@@ -178,6 +180,11 @@ export class ShopScene extends Phaser.Scene {
     this.illumination.update(time, clock.minute, weather);
     this.atmosphere.update(time,clock.minute,weather,this.ui.inShop);
     this.ui.updateStatus(clock.display, weatherNames[weather], this.session.gold, this.session.trade.status);
+    if(this.lastGoalAlchemy!==this.session.alchemy||this.lastGoalTrade!==this.session.trade){
+      this.lastGoalAlchemy=this.session.alchemy;this.lastGoalTrade=this.session.trade;
+      const view=progressionView(this.session.alchemy,this.session.trade);
+      this.ui.updateGoal(view.stageLabel,view.goal.title,view.goal.description,!view.tutorial.skipped&&!view.tutorial.completed,view.tutorial.reviewing===true);
+    }
     this.debugFps?.(this.game.loop.actualFps);
 
     const camera = this.cameras.main;
@@ -357,12 +364,28 @@ export class ShopScene extends Phaser.Scene {
     }
   }
 
+  private async tutorialChoice(choice:'skip'|'repeat'|'advance'):Promise<void>{
+    const prev=this.session.alchemy,next=setTutorial(prev,choice);
+    if(next!==prev)await this.session.commitAlchemy(prev,next,this.keeper);
+  }
+
+  private goToGoal():void{
+    const view=progressionView(this.session.alchemy,this.session.trade);
+    const step=view.tutorial.step;
+    const lesson=!view.tutorial.skipped&&!view.tutorial.completed;
+    const action:ShopObject['action']=lesson?(step==='gather'?'chest':step==='brew'?'alchemy':step==='grimoire'?'book':'trade'):view.goal.id==='first-sale'?'trade':view.goal.id==='healing'||view.goal.id==='mastery'?'alchemy':'research';
+    const target=this.candidates.find(o=>o.action===action);if(!target)return;
+    this.cancelWalk();
+    if(reachDistance(this.keeper,target)<=(target.radius??INTERACTION_RANGE)){this.interact(target);return;}
+    const path=this.route.find(this.keeper,target,target);if(path){this.path=path;this.pendingStation=target;this.pathMarker=path.at(-1)??target;}
+  }
+
   private interact(target?: ShopObject): void {
     if (!target?.action) { this.ui.showNotice(target); return; }
     this.session.objects[target.id] = (this.session.objects[target.id] ?? 0) + 1;
     this.session.audio.effect();
     const panel=panelForAction(target.action);
-    if(panel){ if(panel==='cauldron')task('cauldron');if(panel==='grimoire')task('book');this.ui.openAlchemy(()=>this.alchemyPanels.open(panel));return; }
+    if(panel){ this.ui.openAlchemy(()=>this.alchemyPanels.open(panel));return; }
     if(target.action==='cat'){this.cat.greet();this.ui.showNotice(target);return;}
     if(target.action==='fire'){this.ui.showNotice(target);return;}
     this.ui.openObject(target);

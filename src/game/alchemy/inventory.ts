@@ -22,11 +22,24 @@ export interface PotionStats {
   effect: EffectStrength;
 }
 
+export interface Sample {
+  base: string;
+  ingredients: string[];
+}
+
+const validSample = (v: unknown): v is Sample => record(v)
+  && typeof v.base==='string' && itemById.get(v.base)?.category==='base'
+  && Array.isArray(v.ingredients) && v.ingredients.length>=2 && v.ingredients.length<=4
+  && v.ingredients.every(id=>typeof id==='string' && itemById.get(id)?.category==='ingredient');
+const sameSample = (a?: Sample,b?: Sample) => (!a || !b) ? a===b :
+  a.base===b.base && a.ingredients.length===b.ingredients.length && a.ingredients.every((id,i)=>id===b.ingredients[i]);
+
 export interface Stack {
   id: string;
   quantity: number;
   potion?: PotionStats;
   batch?: Batch;
+  sample?: Sample;
 }
 
 export type Slots = (Stack | null)[];
@@ -35,6 +48,7 @@ export function validStack(value: unknown): value is Stack {
   if (!record(value) || typeof value.id !== 'string') return false;
   const item = itemById.get(value.id);
   if (!item || !integer(value.quantity, 1, item.maxStack)) return false;
+  if (value.sample !== undefined && (value.id !== 'unstable-mixture' || !validSample(value.sample))) return false;
   if (value.batch !== undefined && (item.category !== 'ingredient' || !validBatch(value.batch))) return false;
   if (item.category !== 'potion') return value.potion === undefined;
   const potion = value.potion;
@@ -46,7 +60,7 @@ export function validStack(value: unknown): value is Stack {
 export function stackMatches(a: Stack, b: Stack): boolean {
   const x = a.potion;
   const y = b.potion;
-  return a.id === b.id && sameBatch(a.batch, b.batch) && (!x || !y ? x === y : x.quality === y.quality && x.value === y.value && sameDetails(x.details,y.details)
+  return a.id === b.id && sameSample(a.sample,b.sample) && sameBatch(a.batch, b.batch) && (!x || !y ? x === y : x.quality === y.quality && x.value === y.value && sameDetails(x.details,y.details)
     && x.effect.id === y.effect.id && x.effect.power === y.effect.power && x.effect.seconds === y.effect.seconds);
 }
 

@@ -615,3 +615,6 @@
 }
 @media(max-width:700px){.alchemy-dialog .alchemy-nav button{font-size:9px;gap:4px;padding-inline:3px}.alchemy-dialog .alchemy-nav .ui-glyph{width:12px;height:12px}.alchemy-dialog .brew-actions button{font-size:8px;gap:2px}.alchemy-dialog .brew-actions .ui-glyph{width:12px;height:12px}.ingredient-choice .ingredient-name{font-size:9px}}
 @media(max-width:700px){.alchemy-dialog .brew-actions button{font-size:9px;line-height:1.55}.alchemy-dialog .brew-actions{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Successful and failed experiments share the same transaction boundary; the
+   player chooses the disposition before any failed output consumes supplies. */
+.unstable-choice{max-width:660px;margin:6px auto;padding:16px;background:#392c23;border:2px solid #b88959;box-shadow:inset 0 0 0 4px #27221b;display:grid;gap:12px;font-size:16px}.unstable-heading{display:flex;align-items:center;gap:12px;font:400 16px/1.5 var(--pixel);color:#e1b977}.unstable-heading .alchemy-pixel{width:64px;height:64px;image-rendering:pixelated}.unstable-choice ul{margin:0;padding-left:22px}.unstable-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:8px}.unstable-choice .unstable-actions button{min-height:44px;font:600 16px/1.3 system-ui,sans-serif;white-space:normal}.unstable-choice .alchemy-muted{font-size:14px}

@@ -40,7 +40,8 @@
               <div id="stick" class="stick"></div>
             </div>
           </div>
-          <aside id="agata" hidden><strong>Агата</strong><p></p><button>Подойти</button><button>Скрыть</button></aside><div class="hud-menu">
+          <aside class="quest-goal" id="quest-goal" aria-label="Текущая цель" hidden><button type="button" class="goal-action" id="goal-action"><img id="goal-portrait" src="./portraits/agata.svg" alt="" width="40" height="40"><span id="goal-stage">Ученик</span><strong id="goal-title">Первый настой</strong><span id="goal-description"></span></button><div class="goal-controls"><button type="button" class="goal-skip" id="goal-skip" aria-label="Пропустить обучение">Скрыть урок</button><button type="button" class="goal-skip" id="goal-next" hidden>Далее</button></div></aside>
+          <div class="hud-menu">
             <button type="button" class="back" id="back" aria-label="Вернуться на стартовый экран">
               <span class="menu-mark pixel-icon" aria-hidden="true"></span>
             </button>
@@ -70,7 +71,7 @@
         <dialog id="control-dialog" class="shop-dialog control-dialog" aria-labelledby="control-title">
           <h2 id="control-title">Управление</h2>
           <form method="dialog">
-            <button type="button" id="restart-guide">Урок Агаты</button><div class="control-fields">
+            <button type="button" id="restart-guide">Повторить урок Агаты</button><div class="control-fields">
               <label for="zoom"><span>Камера <output for="zoom"></output></span>
                 <input id="zoom" name="zoom" type="range" min="1" max="3" step="0.25"></label>
               <label for="joystickSize"><span>Джойстик <output for="joystickSize"></output></span>

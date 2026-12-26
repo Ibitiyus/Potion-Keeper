@@ -1,0 +1,154 @@
+/* Stage 4.2 — hand-bound alchemist's notebook and research bench.
+   Scoped to these two surfaces; keep long Russian text in a readable face. */
+.alchemy-dialog .pk-folio,
+.alchemy-dialog .research-workbench {
+  font: 400 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: #38291e;
+}
+.alchemy-dialog .pk-folio {padding: 7px; background: #4a352d; border: 3px double #c49a64;}
+.alchemy-dialog .pk-folio .folio-title {min-height:44px; padding: 5px 10px; background:#ead5ad; color:#68492e;}
+.alchemy-dialog .pk-folio .folio-title strong {font:400 12px/1.6 var(--pixel); color:#4e3527;}
+.alchemy-dialog .pk-folio .folio-title span {font:400 9px/1.45 var(--pixel); max-width:110px;}
+.alchemy-dialog .pk-folio .book-tabs,
+.alchemy-dialog .research-workbench .research-tabs {
+  display:flex; flex-wrap:nowrap; gap:5px; overflow-x:auto; padding:6px 3px 4px;
+  scrollbar-width:thin; overscroll-behavior-x:contain;
+}
+.alchemy-dialog .pk-folio .book-tabs button,
+.alchemy-dialog .research-workbench .research-tabs button {
+  min-height:44px; min-width:max-content; padding:5px 10px 7px;
+  flex:1 0 auto; font:600 14px/1.2 system-ui,sans-serif;
+  border:1px solid #aa8555; background:#735341; color:#f5e1b5;
+}
+.alchemy-dialog .pk-folio .book-tabs button[aria-pressed="true"],
+.alchemy-dialog .research-workbench .research-tabs button[aria-pressed="true"] {
+  background:#52705e; border-color:#cdd5a4; color:#fff6d5;
+  box-shadow:inset 0 -3px #8cad86;
+}
+.alchemy-dialog .pk-folio .book-tabs button:focus-visible,
+.alchemy-dialog .research-workbench button:focus-visible {outline:3px solid #f3cf83; outline-offset:2px;}
+.alchemy-dialog .pk-folio .grimoire-pages {
+  padding:10px; gap:12px;
+  background:linear-gradient(90deg,#d9bc83 0%,#f2dfb6 47.8%,#ad9062 49.5%,#735036 50%,#a78961 50.6%,#ecd8ac 52.3%,#dec18d 100%);
+  border:4px double #8e6e44;
+}
+.alchemy-dialog .pk-folio .grimoire-card {
+  background:#fae8c35e; border:1px solid #a48a61; border-radius:0 6px 0 6px;
+  padding:12px; color:#392c23; min-width:0;
+}
+.alchemy-dialog .pk-folio .grimoire-card p,
+.alchemy-dialog .pk-folio .blank-folio p {font:400 16px/1.42 system-ui,sans-serif; margin:4px 0 7px;}
+.alchemy-dialog .pk-folio .grimoire-card h3,
+.alchemy-dialog .research-workbench h3 {font:400 13px/1.55 var(--pixel); color:#4c3424; margin:0 0 5px;}
+.alchemy-dialog .pk-folio .alchemy-muted {font-size:15px; color:#664a34;}
+.alchemy-dialog .pk-folio .book-traits span,
+.alchemy-dialog .research-workbench .specimen-traits span {
+  font:600 14px/1.35 system-ui,sans-serif; color:#385947;
+  background:#b8c5a36b; border:1px solid #95a17c; padding:3px 6px;
+}
+.alchemy-dialog .pk-folio .recipe-card {gap:24px;}
+.alchemy-dialog .pk-folio .folio-recto,.alchemy-dialog .pk-folio .folio-verso {padding:4px 7px; min-width:0;}
+.alchemy-dialog .pk-folio .recipe-card .item-heading {align-items:center; gap:9px;}
+.alchemy-dialog .pk-folio .recipe-plate,.alchemy-dialog .pk-folio .botanical-plate {background:#d9c496; border:3px double #96764d;}
+.alchemy-dialog .pk-folio .recipe-plate {width:64px; height:64px; flex:none;}
+.alchemy-dialog .pk-folio .formula-icons .alchemy-pixel {width:40px;height:40px}
+.alchemy-dialog .pk-folio .formula-icons .formula-component {display:grid; place-items:center; gap:2px; font-size:12px; text-align:center; max-width:90px;}
+.alchemy-dialog .pk-folio .formula-icons .formula-component small {font-size:12px; overflow-wrap:anywhere;}
+.alchemy-dialog .pk-folio .recipe-mastery {margin:8px 0;}
+.alchemy-dialog .pk-folio .recipe-mastery span {font-size:14px; font-weight:700; color:#60422d;}
+.alchemy-dialog .pk-folio .folio-actions,
+.alchemy-dialog .research-workbench .research-actions {display:flex; flex-wrap:wrap; gap:8px; margin-top:9px;}
+.alchemy-dialog .pk-folio .folio-actions button,
+.alchemy-dialog .research-workbench .research-actions button {
+  min-height:44px; min-width:44px; padding:7px 10px; font:600 15px/1.2 system-ui,sans-serif;
+}
+.alchemy-dialog .pk-folio .folio-actions button.alchemy-primary,
+.alchemy-dialog .research-workbench .research-actions button.alchemy-primary {background:#426651;color:#ffefc7;border-color:#789279;}
+.alchemy-dialog .pk-folio .folio-actions button[disabled],
+.alchemy-dialog .research-workbench .research-actions button[disabled] {opacity:.55;}
+.alchemy-dialog .pk-folio .folio-goal {
+  display:flex; align-items:center; gap:10px; color:#e7d8b8; background:#293c35; border:1px solid #9a8b5e; padding:9px 10px;
+}
+.alchemy-dialog .pk-folio .folio-goal > .ui-glyph {width:26px;height:26px;flex:none;color:#debd74;}
+.alchemy-dialog .pk-folio .folio-goal > div {flex:1;min-width:0;}
+.alchemy-dialog .pk-folio .folio-goal strong {display:block; color:#fff0cd; font-size:16px;}
+.alchemy-dialog .pk-folio .folio-goal p {margin:2px 0 0;font:400 14px/1.35 system-ui,sans-serif;}
+.alchemy-dialog .pk-folio .folio-goal button {min-height:44px;min-width:44px;font:600 14px/1.2 system-ui,sans-serif;}
+.alchemy-dialog .pk-folio .research-entry {display:grid; grid-template-columns: minmax(0,1.05fr) minmax(0,.95fr); gap:18px;}
+.alchemy-dialog .pk-folio .research-entry .research-status {font-size:13px;font-weight:700;color:#476350;}
+.alchemy-dialog .pk-folio .research-entry .research-status[data-status="unknown"] {color:#755f4a;}
+.alchemy-dialog .pk-folio .research-entry .research-steps {display:grid;gap:4px;padding:0;margin:6px 0;list-style:none;}
+.alchemy-dialog .pk-folio .research-entry .research-steps li {display:flex;gap:8px;align-items:flex-start;font-size:15px;line-height:1.35;}
+.alchemy-dialog .pk-folio .research-entry .research-steps .step-mark {flex:none;display:grid;place-items:center;min-width:23px;height:23px;border:1px solid #9e8058;color:#72543c;background:#d9c294;font-size:14px;}
+.alchemy-dialog .pk-folio .research-entry .research-steps li[data-done="true"] .step-mark {background:#617e63;color:#fff4d2;border-color:#688368;}
+.alchemy-dialog .pk-folio .research-entry .research-steps li[data-current="true"] {color:#5c3a23;font-weight:700;}
+.alchemy-dialog .pk-folio .research-entry .research-steps li[data-current="true"] .step-mark {background:#d7ad5e;border-color:#97784e;color:#503b24;}
+.alchemy-dialog .pk-folio .research-entry .research-clues {margin:6px 0;padding-left:22px;}
+.alchemy-dialog .pk-folio .research-entry .research-clues li {margin:5px 0;line-height:1.38;}
+.alchemy-dialog .pk-folio .hidden-folio {border-style:dashed; background:#c9b6985b;}
+.alchemy-dialog .pk-folio .hidden-folio .unknown-sigil {height:48px;width:48px;background:#b8a484;display:grid;place-items:center;flex:none; border:2px solid #8e795b;color:#67523b;font:400 20px/1 var(--pixel);}
+.alchemy-dialog .pk-folio .blank-folio {font-family:system-ui,sans-serif; font-size:16px;line-height:1.4;padding:20px;}
+.alchemy-dialog .pk-folio .folio-tutorial {grid-column:1/-1;background:#e3c698;border:1px solid #947249;padding:10px;display:grid;gap:7px;}
+.alchemy-dialog .pk-folio .folio-tutorial h3 {color:#69422a;}
+.alchemy-dialog .pk-folio .folio-tutorial p {margin:2px 0;font-size:16px;line-height:1.35;}
+/* Research station: dark timber desk around a paper specimen and pocket notes. */
+.alchemy-dialog .research-workbench {background:#4b352b;border:3px double #be9563;padding:8px;display:grid;gap:8px;color:#f6e1ba;}
+.alchemy-dialog .research-workbench .research-intro {display:flex;gap:10px;align-items:center;background:#30463b;border:1px solid #7d8d69;padding:8px 10px;color:#f5e6ca;}
+.alchemy-dialog .research-workbench .research-intro > .ui-glyph {width:40px;height:40px;color:#ecd08c;flex:none;}
+.alchemy-dialog .research-workbench .research-intro h3 {color:#ffeac4;font-size:12px;}
+.alchemy-dialog .research-workbench .research-intro p {margin:0;font:400 15px/1.35 system-ui,sans-serif;}
+.alchemy-dialog .research-workbench .research-body {display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:10px;min-width:0;}
+.alchemy-dialog .research-workbench .research-list {display:grid;align-content:start;gap:6px;min-width:0;background:#594137;border:1px solid #9e7a51;padding:5px;}
+.alchemy-dialog .research-workbench .research-choice {display:flex;text-align:left;align-items:center;gap:9px;min-width:0;min-height:52px;padding:5px 8px;font:600 15px/1.3 system-ui,sans-serif;background:#725242;border:1px solid #a78452;color:#f7e2bb;}
+.alchemy-dialog .research-workbench .research-choice[aria-pressed="true"] {background:#4b6c58;border-color:#b3ca8d; box-shadow:inset 4px 0 #b5c78b;}
+.alchemy-dialog .research-workbench .research-choice .alchemy-pixel {width:40px;height:40px;flex:none;background:#624c38;}
+.alchemy-dialog .research-workbench .research-choice .choice-name {flex:1;min-width:0;overflow-wrap:anywhere;}
+.alchemy-dialog .research-workbench .research-choice .choice-sub {display:block;font-size:12px;font-weight:400;color:#efe0bc;}
+.alchemy-dialog .research-workbench .specimen-paper {min-height:160px;background:linear-gradient(150deg,#f4e3ba,#dbbb87);border:4px double #9c7951;color:#453322;padding:12px;position:relative;min-width:0;}
+.alchemy-dialog .research-workbench .specimen-paper p {font:400 16px/1.45 system-ui,sans-serif;margin:6px 0;}
+.alchemy-dialog .research-workbench .specimen-picture {display:grid;place-items:center;min-height:80px;background:radial-gradient(ellipse,#ecddb0,#c6aa75);border:1px dashed #aa8d5f;margin:6px 0;}
+.alchemy-dialog .research-workbench .specimen-picture .alchemy-pixel {width:70px;height:70px;}
+.alchemy-dialog .research-workbench .specimen-traits {display:flex;flex-wrap:wrap;gap:6px;}
+.alchemy-dialog .research-workbench .research-note {color:#62503a;font-size:14px;}
+.alchemy-dialog .research-workbench .research-empty {padding:15px;background:#6c4a3b;color:#ffebc5;border:1px dashed #c3a16d;grid-column:1/-1;}
+@media (max-width:760px) {
+  .alchemy-dialog .pk-folio .folio-title span:last-child {display:none;}
+  .alchemy-dialog .pk-folio .folio-actions button,.alchemy-dialog .research-workbench .research-actions button {font-size:14px;flex:1 1 128px;}
+  .alchemy-dialog .pk-folio .research-entry {grid-template-columns:1fr;gap:6px;}
+  .alchemy-dialog .pk-folio .recipe-card {gap:12px;}
+  .alchemy-dialog .research-workbench .research-body {grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:7px;}
+}
+@media (max-width:545px), (orientation:portrait) {
+  .alchemy-dialog .pk-folio .folio-title span {display:none;}
+  .alchemy-dialog .pk-folio .folio-goal {flex-wrap:wrap;}
+  .alchemy-dialog .pk-folio .recipe-card,.alchemy-dialog .research-workbench .research-body {grid-template-columns:1fr;}
+  .alchemy-dialog .pk-folio .grimoire-pages {background:#ecd6a7;}
+  .alchemy-dialog .research-workbench .research-list {grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+.alchemy-dialog .research-workbench .research-choice > .ui-glyph {width:27px;height:27px;flex:none;color:#edce8f;}
+.alchemy-dialog .research-workbench .research-entry {display:grid;grid-template-columns:1fr;gap:8px;background:transparent;border:0;padding:0;color:#453322;}
+.alchemy-dialog .research-workbench .research-entry .alchemy-muted {color:#624b33;font-size:15px;}
+.alchemy-dialog .research-workbench .research-entry .research-status {color:#4d694e;font-size:14px;font-weight:650;}
+.alchemy-dialog .research-workbench .research-entry .unknown-sigil {display:grid;place-items:center;width:34px;height:34px;flex:none;background:#ccb184;border:2px solid #9e7d51;color:#6b512f;font:400 16px/1 var(--pixel);}
+.alchemy-dialog .research-workbench .research-entry .research-steps {display:grid;gap:4px;padding:0;margin:6px 0;list-style:none;}
+.alchemy-dialog .research-workbench .research-entry .research-steps li {display:flex;gap:8px;align-items:flex-start;font-size:15px;line-height:1.35;}
+.alchemy-dialog .research-workbench .research-entry .step-mark {flex:none;display:grid;place-items:center;width:23px;height:23px;border:1px solid #9e8058;color:#72543c;background:#d9c294;font-size:14px;}
+.alchemy-dialog .research-workbench .research-entry li[data-done="true"] .step-mark {background:#617e63;color:#fff4d2;}
+.alchemy-dialog .research-workbench .research-entry li[data-current="true"] {font-weight:700;color:#66472d;}
+.alchemy-dialog .research-workbench .research-entry li[data-current="true"] .step-mark {background:#dbb05e;color:#503b24;}
+.alchemy-dialog .research-workbench .research-clues,.alchemy-dialog .research-workbench .research-hints {padding-left:22px;margin:6px 0;color:#483723;font-size:15px;}
+.alchemy-dialog .research-workbench .research-compare {display:grid;gap:4px;margin-top:12px;color:#56422d;font-size:15px;}
+.alchemy-dialog .research-workbench .research-compare select {width:100%;min-height:44px;background:#d0b886;border:2px solid #9b7a4c;color:#47311f;font:600 16px/1.3 system-ui,sans-serif;}
+.alchemy-dialog .research-workbench .research-feedback {margin:0;padding:10px 12px;border:1px solid #b1baa0;background:#344a3c;color:#f7f0d1;font:600 16px/1.45 system-ui,sans-serif;}
+.alchemy-dialog .research-workbench .research-catalyst {display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 10px;background:#3c5546;border:1px solid #87966a;color:#f6e5c4;}
+.alchemy-dialog .research-workbench .research-catalyst .ui-glyph {width:23px;height:23px;flex:none;color:#dac284;}
+.alchemy-dialog .research-workbench .research-catalyst p {flex:1;min-width:180px;margin:0;font:400 15px/1.35 system-ui,sans-serif;}
+.alchemy-dialog .research-workbench .research-catalyst button {min-height:44px;font:600 14px/1.25 system-ui,sans-serif;}
+@media (orientation:landscape) {
+ .alchemy-dialog .research-workbench .research-list {max-height: min(58vh, 500px);overflow-y:auto;overscroll-behavior-y:contain;scrollbar-width:thin;}
+}
+.alchemy-dialog .pk-folio .grimoire-pages[data-section="Исследования"],
+.alchemy-dialog .pk-folio .grimoire-pages[data-section="Изученные"] {grid-template-columns:1fr;}
+@media (orientation:landscape) and (min-width:620px) {
+ .alchemy-dialog .pk-folio .research-entry {grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:14px;}
+}

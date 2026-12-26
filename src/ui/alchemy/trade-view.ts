@@ -1,13 +1,17 @@
 import { itemById } from '../../game/alchemy/catalog.ts';
 import { qualityLabel } from '../../game/alchemy/brewing.ts';
+import { progressionView } from '../../game/alchemy/progression.ts';
+import { priceOf, purchase, supplyIds, isSupplyBase, grades, gradeNotes, supplyBatch, supplyAvailability, supplyUnlocked, type SupplyId, type Grade } from '../../game/systems/supplier.ts';
+import './commerce.css';
 import type { ShopSession } from '../../game/systems/session.ts';
 import {
   openShop, closeShop, selectVisibleCustomers, sellOffer, rejectOrder, deferOrder,
-  stockDisplay, takeDisplay, setDisplayPrice, buyUpgrade, tradeSummary, marketValue, customerById, UPGRADES,
+  stockDisplay, takeDisplay, setDisplayPrice, buyUpgrade, upgradeAvailability, tradeSummary, marketValue, customerById, UPGRADES,
+  claimSupplies, supplyAidAvailability, recordPurchase,
   type TradeContext, type TradeState,
 } from '../../game/systems/trade.ts';
 import { button, describe, node, sprite, glyph, iconButton, quantityControl } from './elements.ts';
-import type { Stack } from '../../game/alchemy/inventory.ts';
+import { countItem, type Stack } from '../../game/alchemy/inventory.ts';
 
 export type TradePanel = 'trade' | 'display' | 'upgrades' | 'day';
 type Apply = (next: TradeContext, message: string) => void;
@@ -118,16 +122,18 @@ export class TradeView {
       const portraitWrap=node('div','portrait-medallion');portraitWrap.append(portrait);
       const npc=customerById.get(customer.archetype);
       const trust=trade.trust[customer.archetype] ?? 0;
+      const apprentice=alchemy.progression&&progressionView(alchemy,trade).stage==='apprentice';
       const deadline=[Math.floor(order.deadline/60),order.deadline%60].map(n=>String(n).padStart(2,'0')).join(':');
       const nameplate=node('div','buyer-name');nameplate.append(portraitWrap,node('div','buyer-title'));
       nameplate.lastElementChild!.append(node('h3','',customer.name),node('p','alchemy-muted',npc?.role ?? ''),node('span','buyer-trust',`Доверие ${trust}/100`));
-      const speech=node('blockquote','buyer-speech');speech.append(node('p','trade-dialogue',trust>=20?npc?.trusted:npc?.greeting),node('p','buyer-request',order.description));
+      const speech=node('blockquote','buyer-speech');speech.append(node('p','trade-dialogue',apprentice&&customer.archetype==='agata'?'Принеси первую склянку исцеления. Не гонись за идеалом — главное, чтобы настой действовал.':trust>=20?npc?.trusted:npc?.greeting),node('p','buyer-request',order.description));
+      if(order.knowledge) speech.append(node('span','trade-knowledge','В награду — подсказка к исследованию.')); 
       const response=node('p','buyer-response');response.hidden=true;response.setAttribute('role','status');
       const requirements=node('div','order-ticket');
       for(const [label,value] of [['Склянок',String(order.quantity)],['Качество от',`${order.minQuality}/100`],['Бюджет',currency(order.budget)]]) {
         const metric=node('div','order-metric');metric.append(node('small','',label),node('strong','',value));requirements.append(metric);
       }
-      info.append(requirements,speech,response,node('p','alchemy-muted',`Срок: день ${order.dueDay}, ${deadline}${order.reward?' · награда '+currency(order.reward):''}${order.optional?' · необязательный заказ':''}`));
+      info.append(speech,requirements,response,node('p','alchemy-muted',`Срок: день ${order.dueDay}, ${deadline}${order.reward?' · награда '+currency(order.reward):''}${order.optional?' · можно пропустить':''}`));
       profile.append(nameplate,info);
       encounter.append(profile);root.append(encounter);
       if (!session.readyCustomerIds.has(customer.id)) {
@@ -140,7 +146,7 @@ export class TradeView {
       profile.append(decision);
       const candidates = node('section', 'counter-offers');
       const all = [
-        ...alchemy.bag.flatMap((stack, index) => stack?.potion ? [{ stack, index, source: 'bag' as const, percent: 100 }] : []),
+        ...alchemy.bag.flatMap((stack, index) => stack?.potion && marketValue(stack)>0 ? [{ stack, index, source: 'bag' as const, percent: 100 }] : []),
         ...trade.display.flatMap((entry, index) => entry?.stack.potion ? [{ stack: entry.stack, index, source: 'display' as const, percent: entry.percent }] : []),
       ];
       const pickKey=(p:typeof all[number])=>`${p.source}:${p.index}:${p.stack.id}`;
@@ -218,11 +224,14 @@ const tag=node('div','offer-total');tag.append(glyph('coin'),output);controls.ap
     if (panel === 'upgrades') {
       const grid = node('div','trade-grid');
       for (const u of UPGRADES) {
-        const card=node('article','trade-card');
-        card.append(node('h3','',u.label),node('p','',u.description),node('p','','Стоимость: '+currency(u.cost)));
-        const owned=trade.upgrades.includes(u.id);
-        const b=iconButton('upgrades',owned?'Установлено':u.id==='greenhouse'?'В будущем':'Улучшить',()=>commit(buyUpgrade(ctx,u.id),'Улучшение приобретено.'),'alchemy-primary');
-        b.disabled=owned || u.id==='greenhouse' || gold<u.cost;
+        const card=node('article','trade-card upgrade-card');
+        const art=node('div','upgrade-art');art.append(sprite(u.icon));
+        const title=node('div','upgrade-title');title.append(node('h3','',u.label),node('p','upgrade-cost',currency(u.cost)));
+        const head=node('div','upgrade-heading');head.append(art,title);
+        const owned=trade.upgrades.includes(u.id),availability=upgradeAvailability(ctx,u.id);card.dataset.owned=String(owned);
+        card.append(head,node('p','upgrade-description',u.description),node('p','upgrade-availability',availability.reason));
+        const b=iconButton('upgrades',owned?'Установлено':u.id==='greenhouse'?'В будущем':'Купить',()=>commit(buyUpgrade(ctx,u.id),'Улучшение приобретено.'),'alchemy-primary');
+        b.disabled=!availability.ok;
         card.append(b);grid.append(card);
       }
       root.append(grid);return root;
@@ -260,4 +269,80 @@ const tag=node('div','offer-total');tag.append(glyph('coin'),output);controls.ap
     end.disabled=trade.status!=='closed';
     root.append(end);return root;
   }
+}
+
+interface SupplierSelection {id:SupplyId;grade:Grade;quantity:number}
+const supplierSelections=new WeakMap<ShopSession,SupplierSelection>();
+/** The ingredient market shares the commerce transaction, including journal and balance. */
+export function renderSupplier(session:ShopSession,update:()=>void,apply:Apply,status:(s:string)=>void):HTMLElement {
+  const {trade,alchemy,gold}=session;
+  const ctx:TradeContext={trade,alchemy,gold};
+  const selected=supplierSelections.get(session)??{id:'silverleaf',grade:'common',quantity:1};
+  supplierSelections.set(session,selected);
+  const root=node('div','market-board');
+  const profile=node('section','market-agata');
+  const portrait=node('img','customer-portrait');portrait.src=`${import.meta.env.BASE_URL}portraits/agata.svg`;portrait.alt='';
+  const greeting=node('div','market-greeting');
+  greeting.append(node('h3','','Агата · Корзина трав'),node('p','','Подбери компоненты под свой настой. Сильная партия не всегда лучше устойчивой.'),node('strong','market-balance',`В кошельке: ${currency(gold)}`));
+  profile.append(portrait,greeting);root.append(profile);
+  const work=node('div','market-workspace'), shelf=node('section','market-shelf'), chosen=node('section','market-chosen');
+  shelf.append(node('h3','','Ингредиенты'));
+  const cards=node('div','market-ingredient-rack');
+  for(const id of supplyIds){
+    const item=itemById.get(id)!,unlocked=supplyUnlocked(alchemy,id),stock=countItem([...alchemy.bag,...alchemy.chest],id);
+    const b=button('',()=>{selected.id=id;selected.grade='common';selected.quantity=1;update();},'market-ingredient');
+    b.setAttribute('aria-pressed',String(selected.id===id));b.dataset.locked=String(!unlocked);
+    b.setAttribute('aria-label',`${item.name}. ${unlocked?'Доступен':'Пока закрыт'}. В наличии ${stock}.`);
+    const info=node('span','');info.append(node('strong','',item.name),node('small','',unlocked?`от ${currency(priceOf(id,'common'))} · запас ${stock}`:'Пока закрыт'));
+    b.append(sprite(item.icon),info);cards.append(b);
+  }
+  shelf.append(cards);work.append(shelf,chosen);root.append(work);
+  const item=itemById.get(selected.id)!;
+  const heading=node('div','market-chosen-heading');heading.append(sprite(item.icon),node('h3','',item.name));
+  chosen.append(heading,node('p','market-item-note',item.description));
+  if(!supplyUnlocked(alchemy,selected.id)){
+    chosen.append(node('p','market-lock','Этот компонент появится, когда откроется подходящее исследование.')); 
+  }else{
+    if(isSupplyBase(selected.id))selected.grade='common';
+    const variants=node('div','market-lots');
+    for(const grade of grades){
+      if(isSupplyBase(selected.id)&&grade!=='common')continue;
+      const data=gradeNotes[grade],batch=supplyBatch(grade);
+      const b=button('',()=>{selected.grade=grade;selected.quantity=grade==='rare'?1:selected.quantity;update();},'market-lot');
+      b.setAttribute('aria-pressed',String(selected.grade===grade));b.dataset.grade=grade;
+      const name=node('strong','',data.name),price=node('strong','market-lot-price',`${currency(priceOf(selected.id,grade))} / мера`);
+      const description=isSupplyBase(selected.id)?item.description:data.description;
+      b.append(name,price,node('span','market-lot-note',description));
+      if(trade.upgrades.includes('analyzer')&&!isSupplyBase(selected.id)) b.append(node('small','',`Чистота ${batch.purity} · устойчивость ${batch.stability} · магия ${batch.saturation}`));
+      variants.append(b);
+    }
+    chosen.append(node('h3','','Выбери партию'),variants);
+    const controls=node('div','market-purchase');
+    const input=amount('Количество мер',selected.quantity,1,selected.grade==='rare'?1:20);input.value=String(Math.min(selected.quantity,Number(input.max)));
+    const money=node('strong','market-total'),remaining=node('p','market-after'),reason=node('p','market-reason');reason.setAttribute('role','status');
+    const buy=button('Купить ингредиенты',()=>{
+      const quantity=input.valueAsNumber;
+      const result=purchase(alchemy,gold,session.clock.day,selected.id,selected.grade,quantity);
+      if(!result){status(supplyAvailability(alchemy,gold,session.clock.day,selected.id,selected.grade,quantity).reason);return;}
+      const index=(alchemy.purchases??[]).length, cost=result.progress.purchases!.at(-1)!.cost;
+      apply({trade:recordPurchase(trade,cost,`purchase-${session.clock.day}-${index}`),alchemy:result.progress,gold:result.gold},`${item.name}: куплено ${quantity} мер.`);
+    },'alchemy-primary');
+    const refresh=()=>{const quantity=input.valueAsNumber;
+      if(Number.isInteger(quantity)&&quantity>0)selected.quantity=quantity;
+      const availability=supplyAvailability(alchemy,gold,session.clock.day,selected.id,selected.grade,quantity);
+      money.textContent=availability.cost?`Итого: ${currency(availability.cost)}`:'Укажи количество';
+      remaining.textContent=availability.cost<=gold?`После покупки: ${currency(gold-availability.cost)}`:'Не хватает золота.';
+      reason.textContent=availability.ok?'Партия будет помещена в сумку.':availability.reason;
+      buy.disabled=!availability.ok;
+    };
+    input.addEventListener('input',refresh);
+    controls.append(labeled('Количество',input),money,remaining,reason,buy);chosen.append(controls);refresh();
+  }
+  const aid=supplyAidAvailability(ctx),help=node('section','market-aid');
+  help.append(node('h3','','Нужна помощь?'),node('p','',aid.reason));
+  if(aid.ok){
+    help.append(node('p','',`Агата даст: ${aid.missing.map(id=>itemById.get(id)?.name??id).join(', ')}.`));
+    help.append(button('Попросить недостающие припасы',()=>{const result=claimSupplies(ctx);if(!result.ok){status(result.reason);return;}apply(result,'Агата поделилась ингредиентами для исцеления.');}));
+  }
+  root.append(help);return root;
 }
